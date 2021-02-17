@@ -10,6 +10,7 @@ if (is_user_logged_in()) {
 require get_template_directory() . '/inc/function_mail.php';
 global $wpdb;
 $errors = array();
+$success = false;
 
 
 // Mot de passe oublié :
@@ -20,7 +21,43 @@ if (!empty($_POST['submitted'])) {
 
     $errors = validMail($errors, $useremail, 'user-email');
     if(empty($errors)) {
-      echo 'bravo';
+      global $wpdb;
+      $wpdb_tablename = 'wp_sbl_users';
+      $sql = "SELECT ID FROM $wpdb_tablename WHERE user_email = %s";
+      $user = $wpdb->get_var($wpdb->prepare($sql, $useremail));
+
+      if(!empty($user)) {
+        $success = true;
+        $token = generateRandomString(120);
+        update_user_meta($user, 'token', $token);
+        $date = new DateTime("now");
+        update_user_meta($user, 'token_at', $date);
+
+
+
+        /*$wpdb_tablename = $wpdb_prefix . 'usermeta';
+        $sql = "SELECT meta_value FROM $wpdb_tablename WHERE meta_value = %s";
+        $result_usermeta = $wpdb->get_var($wpdb->prepare($sql, $token));*/
+
+
+        $link = '<a href="http://localhost' . dirname($_SERVER['PHP_SELF']) . '/newpass?id=' . $token . '">Lien</a>';
+
+        $date = new DateTime("now");
+        $date->add(new DateInterval('PT3M'));
+
+        $mailexpediteur = 'sably@laposte.net';
+        $passwordmail = 'REDACTED';
+        $mailrecepteur = 'sably@laposte.net';
+        $object = 'Création de votre compte';
+        $message = 'Veuillez cliquer sur ce ' . $link . ' pour demander un nouveau mot de passe<br>Attention, le lien expire le ' . $date->format('d-m-Y à H:i:s') . '';
+
+
+        sendMailer($mailexpediteur, $passwordmail, $mailrecepteur, $object, $message);
+
+      }
+      else {
+        $errors['user-email'] = 'Email non trouvé...';
+      }
     }
 
 }
@@ -30,9 +67,13 @@ get_header();
 
 <section id="intro">
     <?php
-    if (!empty($_GET['id']) && $_GET['id'] == 'new') { ?>
-        <p class="welcome">Vous venez de valider votre compte</p>
+
+
+    if($success == true) { ?>
+      <p class="success">Un email vient de vous être envoyé.<br>Vous ne l'avez pas reçu ? Veuillez soumettre de nouveau le formulaire.</p>
     <?php } ?>
+
+
 </section>
 
 <div class="wrap-sheet">
