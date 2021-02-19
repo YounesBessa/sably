@@ -125,9 +125,9 @@ if (!empty($_POST['submit_create_CV'])) {
     $wpdb->insert('sbl_cv', $data);
 
     //ENVOIE MAIL//
-    $mailexpediteur = 'sably@laposte.net';
+    $mailexpediteur = 'contact@example.com';
     $passwordmail = 'REDACTED';
-    $mailrecepteur = 'sably@laposte.net';
+    $mailrecepteur = 'contact@example.com';
     $object = 'Votre CV';
     $message = 'Bravo, vous venez de renseigner votre CV, il est disponible dans votre espace profil';
 

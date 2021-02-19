@@ -45,9 +45,9 @@ if (!empty($_POST['submitted'])) {
         $date = new DateTime("now");
         $date->add(new DateInterval('PT3M'));
 
-        $mailexpediteur = 'sably@laposte.net';
+        $mailexpediteur = 'contact@example.com';
         $passwordmail = 'REDACTED';
-        $mailrecepteur = 'sably@laposte.net';
+        $mailrecepteur = 'contact@example.com';
         $object = 'Mot de passe oublié';
         $message = 'Veuillez cliquer sur ce ' . $link . ' pour demander un nouveau mot de passe<br>Attention, le lien expire le ' . $date->format('d-m-Y à H:i:s') . '';
 

@@ -85,9 +85,9 @@ if (!empty($_POST['submitted-reg'])) {
             $date = new DateTime("now");
             $date->add(new DateInterval('PT3M'));
 
-            $mailexpediteur = 'sably@laposte.net';
+            $mailexpediteur = 'contact@example.com';
             $passwordmail = 'REDACTED';
-            $mailrecepteur = 'sably@laposte.net';
+            $mailrecepteur = 'contact@example.com';
             $object = 'Création de votre compte';
             $message = 'Veuillez cliquer sur ce ' . $link . ' pour valider votre compte<br>Attention, le lien expire le ' . $date->format('d-m-Y à H:i:s') . '';
 
