@@ -25,11 +25,11 @@ global $current_user;
 				<header id="masthead" class="site-header">
 					<div class="header-wrap">
 						<div class="nav_logo">
-							<?php if (get_page_template_slug() === 'home') { die('home'); ?>
+							<?php if (get_page_template_slug() === 'home') { ?>
 								<div class="logoSably tabButton">
 									<a id="home"><img class="image_on" src="<?php echo get_template_directory_uri() ?>/assets/img/logo_jaune1.png" alt="logo" /><img class="image_off" src="<?php echo get_template_directory_uri() ?>/assets/img/logo_jaune2.png" alt="logo" /></a>
 								</div>
-							<?php } elseif (get_page_template_slug() === 'recruiter' || get_page_template_slug() === 'recruitersingle' ) { die('recrute'); ?>
+							<?php } elseif (get_page_template_slug() === 'recruiter' || get_page_template_slug() === 'recruitersingle' ) { ?>
 								<div class="logoSably tabButton button-home">
 									<a id="home"><img class="image_on" src="<?php echo get_template_directory_uri() ?>/assets/img/logo_bleu1.png" alt="logo" /><img class="image_off" src="<?php echo get_template_directory_uri() ?>/assets/img/logo_bleu2.png" alt="logo" /></a>
 								</div>

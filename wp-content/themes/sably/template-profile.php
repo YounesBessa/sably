@@ -9,10 +9,12 @@ $user = wp_get_current_user();
 
 if (!is_user_logged_in()) {
     wp_redirect(site_url() . "/login");
+    exit;
 }
 
 if(in_array( 'recruiter', (array) $user->roles )){
     wp_redirect(site_url() . "/403");
+    exit;
   }
 $errors = array();
 
@@ -55,7 +57,7 @@ if (!empty($_POST['submittedInfoUser'])) {
         if ($preDataUserEmail['user_email'] !== $current_user->user_email) {
             $errors = validMail($errors, $preDataUserEmail['user_email'], 'email-infoUser');
             if (count($errors) == 0) {
-                $wpdb->update($wpdb->prefix . 'user', $preDataUserEmail, $where);
+                $wpdb->update($wpdb->prefix . 'users', $preDataUserEmail, $where);
             }
         }
     }
@@ -105,9 +107,8 @@ if (!empty($_POST['submittedInfoUser'])) {
         if (!empty($_POST['newPasswordConfirm-infoUser'])) {
             $newPasswordConfirm = cleanXSS($_POST['newPasswordConfirm-infoUser']);
             $errors = validPass($errors, $newPassword, 'newPassword', $newPasswordConfirm, 4, 30);
-            $preDataUser['user_pass'] = wp_hash_password($newPassword);
             if (count($errors) == 0) {
-                $wpdb->update($wpdb->prefix . 'users', $preDataUser, $where);
+                $wpdb->update($wpdb->prefix . 'users', ['user_pass' => wp_hash_password($newPassword)], $where);
             }
         }
     }
@@ -125,9 +126,9 @@ if (!empty($_POST['submit_create_CV'])) {
     $wpdb->insert('sbl_cv', $data);
 
     //ENVOIE MAIL//
-    $mailexpediteur = '';
+    $mailexpediteur = ''; // empty = SMTP account from wp-config.php (see inc/function_mail.php)
     $passwordmail = '';
-    $mailrecepteur = '';
+    $mailrecepteur = $current_user->user_email;
     $object = 'Votre CV';
     $message = 'Bravo, vous venez de renseigner votre CV, il est disponible dans votre espace profil';
 
@@ -342,9 +343,9 @@ if (!empty($_POST['delete-data-cv'])) {
     $id = cleanXSS($_POST['data-delete-type']);
     $type = cleanXSS($_POST['data-delete-id']);
 
-    if (is_int(intval($id))) {
+    if (is_numeric($id) && $userHasCV && in_array($type, ['experience', 'formation', 'skill', 'loisir', 'reward'], true)) {
         $data = ['status' => '0'];
-        $where = ['id' => $id];
+        $where = ['id' => (int) $id, 'id_cv' => $userCV->id];
         $wpdb->update('sbl_' . $type, $data, $where);
         wp_redirect(site_url() . "/profile");
     } else {

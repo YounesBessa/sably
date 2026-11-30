@@ -4,6 +4,7 @@ Template Name: signin
 */
 if (is_user_logged_in()) {
     wp_redirect(site_url() . "/profile");
+    exit;
 }
 
 require get_template_directory() . '/inc/function_mail.php';
@@ -80,14 +81,14 @@ if (!empty($_POST['submitted-reg'])) {
             $result_usermeta = $wpdb->get_var($wpdb->prepare($sql, $token));
 
 
-            $link = '<a href="http://localhost' . dirname($_SERVER['PHP_SELF']) . '/validmail?id=' . $result_usermeta . '">Lien</a>';
+            $link = '<a href="' . esc_url(home_url('validmail')) . '?id=' . $result_usermeta . '">Lien</a>';
 
             $date = new DateTime("now");
             $date->add(new DateInterval('PT3M'));
 
-            $mailexpediteur = '';
+            $mailexpediteur = ''; // empty = SMTP account from wp-config.php (see inc/function_mail.php)
             $passwordmail = '';
-            $mailrecepteur = '';
+            $mailrecepteur = $email;
             $object = 'Création de votre compte';
             $message = 'Veuillez cliquer sur ce ' . $link . ' pour valider votre compte<br>Attention, le lien expire le ' . $date->format('d-m-Y à H:i:s') . '';
 

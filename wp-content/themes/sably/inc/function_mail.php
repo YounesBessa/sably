@@ -4,18 +4,32 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
 
-require './vendor/autoload.php';
-require './vendor/phpmailer/phpmailer/src/Exception.php';
-require './vendor/phpmailer/phpmailer/src/PHPMailer.php';
-require './vendor/phpmailer/phpmailer/src/SMTP.php';
+// PHPMailer ships with WordPress (5.5+) in wp-includes/PHPMailer, no Composer vendor/ folder needed.
+require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php';
 
-
+/*
+ * SMTP settings are read from constants defined in wp-config.php, e.g.:
+ *
+ *   define('SABLY_SMTP_HOST', 'smtp.example.com');
+ *   define('SABLY_SMTP_PORT', 465);
+ *   define('SABLY_SMTP_SECURE', 'ssl');
+ *   define('SABLY_SMTP_USER', 'no-reply@example.com');
+ *   define('SABLY_SMTP_PASS', 'change-me');
+ *
+ * Never commit real credentials (wp-config.php is not part of this repository).
+ */
 
 function sendMailer($mailexpediteur,$passwordmail,$mailrecepteur,$object,$message)
 {
-  ///////////////
-  // POUR QUE CELA FONCTIONNE AVEC GMAIL : https://myaccount.google.com/security // "Accès moins sécurisé à des applications" doit être activé sur votre compte.
-  ///////////////
+  // Fallback to the SMTP account configured in wp-config.php
+  if (empty($mailexpediteur) && defined('SABLY_SMTP_USER')) {
+    $mailexpediteur = SABLY_SMTP_USER;
+  }
+  if (empty($passwordmail) && defined('SABLY_SMTP_PASS')) {
+    $passwordmail = SABLY_SMTP_PASS;
+  }
 
   $mail = new PHPMailer(true);
 
@@ -26,16 +40,15 @@ function sendMailer($mailexpediteur,$passwordmail,$mailrecepteur,$object,$messag
 
       $mail->isSMTP();
 
-      //// Host gmail = 'smtp.gmail.com';
-      $mail->Host = 'smtp.gmail.com';
+      $mail->Host = defined('SABLY_SMTP_HOST') ? SABLY_SMTP_HOST : 'smtp.gmail.com';
       $mail->SMTPAuth = true;
       $mail->Username = $mailexpediteur;
       $mail->Password = $passwordmail;
-      $mail->SMTPSecure = 'ssl';
+      $mail->SMTPSecure = defined('SABLY_SMTP_SECURE') ? SABLY_SMTP_SECURE : 'ssl';
 
-      $mail->Port = 465;
+      $mail->Port = defined('SABLY_SMTP_PORT') ? SABLY_SMTP_PORT : 465;
 
-
+      $mail->CharSet = 'UTF-8';
       $mail->setFrom($mailexpediteur);
       $mail->addAddress($mailrecepteur);
 

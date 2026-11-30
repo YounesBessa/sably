@@ -3,8 +3,13 @@
 Template Name: Home recruiter
 */
 $user = wp_get_current_user();
+if (!is_user_logged_in()) {
+  wp_redirect(site_url() . "/login");
+  exit;
+}
 if(in_array( 'client', (array) $user->roles )){
   wp_redirect(site_url() . "/403");
+  exit;
 }
 
  global $post; ?>
@@ -85,7 +90,7 @@ if(in_array( 'client', (array) $user->roles )){
             <tr>
               <?php
               $id = $cv->id_user;
-              $wpdb_tablename2 = 'wp_sbl_usermeta';
+              $wpdb_tablename2 = $wpdb->prefix . 'usermeta';
               $sql = "SELECT * FROM $wpdb_tablename2 WHERE user_id = $id AND meta_key = 'first_name'";
               $sql2 = "SELECT * FROM $wpdb_tablename2 WHERE user_id = $id AND meta_key = 'last_name'";
               $user_prenom = $wpdb->get_results($sql);
@@ -97,7 +102,7 @@ if(in_array( 'client', (array) $user->roles )){
                 <td class="cellule"><?= $user_prenom[0]->meta_value;  ?></td>
                 <td class="cellule"><?= $user_nom[0]->meta_value;  ?></td>
               <?php  } else { ?>
-                <td class="cellule"><?php $wpdb_tablename = 'wp_sbl_users';
+                <td class="cellule"><?php $wpdb_tablename = $wpdb->prefix . 'users';
                     $sql = "SELECT user_login FROM $wpdb_tablename WHERE ID = $id";
                     $user_login = $wpdb->get_var($sql);
                     echo $user_login ?></td>

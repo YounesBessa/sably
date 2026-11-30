@@ -5,6 +5,7 @@ Template Name: forgot
 
 if (is_user_logged_in()) {
     wp_redirect(site_url() . "/profile");
+    exit;
 }
 
 require get_template_directory() . '/inc/function_mail.php';
@@ -22,7 +23,7 @@ if (!empty($_POST['submitted'])) {
     $errors = validMail($errors, $useremail, 'user-email');
     if(empty($errors)) {
       global $wpdb;
-      $wpdb_tablename = 'wp_sbl_users';
+      $wpdb_tablename = $wpdb->prefix . 'users';
       $sql = "SELECT ID FROM $wpdb_tablename WHERE user_email = %s";
       $user = $wpdb->get_var($wpdb->prepare($sql, $useremail));
 
@@ -40,14 +41,14 @@ if (!empty($_POST['submitted'])) {
         $result_usermeta = $wpdb->get_var($wpdb->prepare($sql, $token));*/
 
 
-        $link = '<a href="http://localhost' . dirname($_SERVER['PHP_SELF']) . '/newpass?id=' . $token . '">Lien</a>';
+        $link = '<a href="' . esc_url(home_url('newpass')) . '?id=' . $token . '">Lien</a>';
 
         $date = new DateTime("now");
         $date->add(new DateInterval('PT3M'));
 
-        $mailexpediteur = '';
+        $mailexpediteur = ''; // empty = SMTP account from wp-config.php (see inc/function_mail.php)
         $passwordmail = '';
-        $mailrecepteur = '';
+        $mailrecepteur = $useremail;
         $object = 'Mot de passe oublié';
         $message = 'Veuillez cliquer sur ce ' . $link . ' pour demander un nouveau mot de passe<br>Attention, le lien expire le ' . $date->format('d-m-Y à H:i:s') . '';
 

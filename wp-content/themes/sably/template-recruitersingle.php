@@ -3,8 +3,13 @@
 Template Name: recruitersingle
 */
 $user = wp_get_current_user();
+if (!is_user_logged_in()) {
+  wp_redirect(site_url() . "/login");
+  exit;
+}
 if(in_array( 'client', (array) $user->roles )){
   wp_redirect(site_url() . "/profile");
+  exit;
 }
 
 global $wpdb;
@@ -12,6 +17,7 @@ global $wpdb;
 if (empty($_GET['id'])) {
   $link = esc_url(home_url('404'));
   header('Location: '.$link);
+  exit;
 }
 $get = explode("@", $_GET['id']);
 if(!empty($get[0])) {
@@ -27,11 +33,13 @@ $cvuser = $_GET['id'];
 if (!is_numeric($cvid)) {
   die('CV introuvable');
 }
-if (!is_numeric($cvid)) {
-  die('Utilisateur introubable');
+if (!is_numeric($cvuser)) {
+  die('Utilisateur introuvable');
 }
+$cvid = (int) $cvid;
+$cvuser = (int) $cvuser;
 
-$wpdb_tablename = 'wp_sbl_usermeta';
+$wpdb_tablename = $wpdb->prefix . 'usermeta';
 $sql = "SELECT * FROM $wpdb_tablename WHERE user_id = $cvuser AND meta_key = 'first_name'";
 $sql2 = "SELECT * FROM $wpdb_tablename WHERE user_id = $cvuser AND meta_key = 'last_name'";
 $user_prenom = $wpdb->get_results($sql);
@@ -63,7 +71,7 @@ if(!empty($_POST['download-cv-recruiter'])){
   $sql = "SELECT * FROM sbl_reward WHERE id_cv = $cvid AND status = 1;";
   $userCvRewards = $wpdb->get_results($sql);
 
-  createCv('D', $current_user, $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
+  createCv('D', get_userdata($cvuser), $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
 
 }
 
@@ -91,7 +99,7 @@ if(!empty($_POST['apercu-cv-recruiter'])){
   $sql = "SELECT * FROM sbl_reward WHERE id_cv = $cvid AND status = 1;";
   $userCvRewards = $wpdb->get_results($sql);
 
-  createCv('I', $current_user, $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
+  createCv('I', get_userdata($cvuser), $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
 
 }
 
@@ -171,7 +179,7 @@ global $post; ?>
           <p class="nomcv"><?= $user_prenom[0]->meta_value;  ?></p>
           <p class="nomcv"><?= $user_nom[0]->meta_value;  ?></p>
         <?php  } else { ?>
-          <p><?php $wpdb_tablename = 'wp_sbl_users';
+          <p><?php $wpdb_tablename = $wpdb->prefix . 'users';
               $sql = "SELECT user_login FROM $wpdb_tablename WHERE ID = $cvuser";
               $user_login = $wpdb->get_var($sql);
               echo $user_login ?></p>

@@ -10,7 +10,7 @@ if (!empty($_GET['id'])){
   global $wpdb;
   $wpdb_prefix = $wpdb->prefix;
   $wpdb_tablename = $wpdb_prefix.'usermeta';
-  $sql = "SELECT user_id FROM $wpdb_tablename WHERE meta_value = %s";
+  $sql = "SELECT user_id FROM $wpdb_tablename WHERE meta_key = 'token' AND meta_value = %s";
   $id = $wpdb->get_var( $wpdb->prepare( $sql, $token ));
   $sql = "SELECT * FROM $wpdb_tablename WHERE user_id = %d";
   $results_usermeta = $wpdb->get_results($wpdb->prepare( $sql, $id));
@@ -21,9 +21,9 @@ if (!empty($_GET['id'])){
   if(!empty($id) && !empty($results_usermeta)) {
 
               $wpdb->update(
-                'wp_sbl_usermeta',
+                $wpdb->prefix . 'usermeta',
                 array(
-                    'meta_value' => 'bonjour'
+                    'meta_value' => ''
                 ),
                 array( 'user_id' => $id, 'meta_key' => 'token' ),
                 array(
@@ -32,7 +32,7 @@ if (!empty($_GET['id'])){
                 array( '%d', '%s' )
               );
               $wpdb->update(
-                'wp_sbl_usermeta',
+                $wpdb->prefix . 'usermeta',
                 array(
                     'meta_value' => 'valid'
                 ),
@@ -51,6 +51,7 @@ if (!empty($_GET['id'])){
     else {
       $link = esc_url(home_url('404'));
       header('Location: '.$link);
+      exit;
     }
     /*else {
       get_header(); ?>

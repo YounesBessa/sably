@@ -5,6 +5,7 @@ Template Name: login
 
 if (is_user_logged_in()) {
     wp_redirect(site_url() . "/profile");
+    exit;
 }
 
 require get_template_directory() . '/inc/function_mail.php';

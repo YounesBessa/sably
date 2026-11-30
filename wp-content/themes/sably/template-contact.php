@@ -12,10 +12,10 @@ if(!empty($_POST['submitted'])) {
   $subject = cleanXss($_POST['subject']);
   $message = cleanXss($_POST['message']);
 
-  $errors = validText($errors,$lastname,'lastname',3,10);
-  $errors = validText($errors,$firstname,'firstname',3,10);
-  $errors = validText($errors,$subject,'subject',3,10);
-  $errors = validText($errors,$message,'message',3,10);
+  $errors = validText($errors,$lastname,'lastname',2,50);
+  $errors = validText($errors,$firstname,'firstname',2,50);
+  $errors = validText($errors,$subject,'subject',3,100);
+  $errors = validText($errors,$message,'message',3,2000);
   $errors = validMail($errors,$mail,'mail');
 
   if(empty($errors)){

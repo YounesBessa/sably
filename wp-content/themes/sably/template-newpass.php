@@ -5,20 +5,27 @@ Template Name: newpass
 
 if (is_user_logged_in()) {
     wp_redirect(site_url() . "/profile");
+    exit;
 }
 if(!empty($_GET['id'])) {
-  $token = $_GET['id'];
+  $token = cleanXSS($_GET['id']);
 }
 else {
   $link = esc_url(home_url('404'));
   header('Location: '.$link);
+  exit;
 }
 
 global $wpdb;
 $errors = array();
-$wpdb_tablename = 'wp_sbl_usermeta';
-$sql = "SELECT user_id FROM $wpdb_tablename WHERE meta_value = %s";
+$wpdb_tablename = $wpdb->prefix . 'usermeta';
+$sql = "SELECT user_id FROM $wpdb_tablename WHERE meta_key = 'token' AND meta_value = %s";
 $user = $wpdb->get_var($wpdb->prepare($sql, $token));
+if (empty($user)) {
+  $link = esc_url(home_url('404'));
+  header('Location: '.$link);
+  exit;
+}
 
 
 
@@ -33,7 +40,7 @@ if (!empty($_POST['submitted'])) {
     if(empty($errors)) {
       // on enlève token
       $wpdb->update(
-        'wp_sbl_usermeta',
+        $wpdb->prefix . 'usermeta',
         array(
             'meta_value' => ''
         ),
@@ -45,9 +52,9 @@ if (!empty($_POST['submitted'])) {
       );
 
       // on change mot de passe
-      $password = password_hash($password, PASSWORD_DEFAULT);
+      $password = wp_hash_password($password);
       $wpdb->update(
-        'wp_sbl_users',
+        $wpdb->prefix . 'users',
         array(
             'user_pass' => $password
         ),
@@ -60,6 +67,7 @@ if (!empty($_POST['submitted'])) {
 
       $link = esc_url(home_url('login'));
       header('Location: '.$link.'?id=reset');
+      exit;
     }
 
 }
