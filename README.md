@@ -1,120 +1,87 @@
-# Sably – online CV library (WordPress theme)
+# Sably
 
-> *CV-thèque en ligne : les candidats créent leur CV, les recruteurs le consultent et le téléchargent en PDF.*
+An online CV library built as a WordPress theme: candidates write their CV section by section and export it as a PDF, recruiters browse every published CV and download it.
 
-School project built by a team of students in two weeks (8–19 February 2021).
-Sably is a custom WordPress theme for a CV library: candidates sign up, fill in their
-CV section by section and export it as a PDF; recruiters browse all published CVs and
-download them.
+![Recruiter view of a candidate's CV](docs/screenshots/cv-detail.webp)
 
-This repository is a fork of the team repository. Only `wp-content/` is versioned:
-WordPress itself and `wp-config.php` are not included.
-
-## Team and my contributions
-
-The theme was written by Lucas Bellier (`ImJustLucas`: login system, CV builder,
-PDF export, tab system), Safia Medjahed (responsive layout, modals, contact and
-about pages), Kais Amirouche (`KA3SS`: early CSS, home page video), a committer
-recorded as `unknown` (sign-up, e-mail validation, forgotten password) and me.
-
-**Me ([YounesBessa](https://github.com/YounesBessa)), about 30 of 248 commits, front-end:**
-- header markup and style, with the yellow/blue Sably logos and hover states, and the
-  home button in the nav bar;
-- footer, legal notice page (`template-legal.php`);
-- 404 and 403 pages (design and illustrations);
-- recruiter area styling: CV table (`template-recruiter.php`) and single CV page
-  (`template-recruitersingle.php`), recruiter header;
-- styling of the CV section of the profile page, the delete confirmation popup and the
-  login page buttons; CSS reorganisation;
-- YouTube video link on the home page.
+> School project (NFactory, February 2021), team of 5, two weeks — my role: front-end (header and footer, recruiter area styling, CV section of the profile page, 404/403 and legal pages).
 
 ## Features
 
-- **Candidates** (`client` role)
-  - Sign-up with e-mail validation link (`template-signin.php`, `template-valid-mail.php`).
-  - Login (`template-login.php`), forgotten password by e-mail (`template-forgot.php`,
-    `template-newpass.php`).
-  - Profile (`template-profile.php`): edit personal info (name, e-mail, age, address,
-    phone, password), create/delete a CV, add or remove experiences, education, skills,
-    hobbies and awards, preview or download the CV as a PDF (FPDF).
-- **Recruiters** (`recruiter` role, created in `inc/roles.php`)
-  - List of all active CVs (`template-recruiter.php`) and detail page with PDF preview
-    and download (`template-recruitersingle.php`).
-- **Public pages**: home with typing animation and tabs (home / about), contact form
-  saved to the database and listed in a "Contact" menu in the WordPress admin,
-  legal notice, custom 403/404 pages.
+- Candidates sign up, confirm their e-mail address with a single-use link, then log in (a new link can be requested from the login page).
+- A candidate profile to edit personal details and build a CV: experiences, education, skills, hobbies and awards.
+- One-click PDF preview or download of the CV (FPDF).
+- A recruiter area listing every published CV, with a detail page and the same PDF export.
+- Forgotten password by e-mail, contact form saved to the database and listed in the WordPress admin.
+- Pages, database tables and roles are created automatically when the theme is activated.
+
+| Home | CV list (recruiter) | Candidate dashboard |
+|---|---|---|
+| ![Home](docs/screenshots/home.webp) | ![CV list](docs/screenshots/cv-list.webp) | ![Candidate dashboard](docs/screenshots/candidate-dashboard.webp) |
 
 ## Tech stack
 
-- WordPress (custom theme based on the `_s` / Underscores starter)
-- PHP 8.1+ (tested on PHP 8.4 with WordPress 7.1), `$wpdb` for the custom tables
-- FPDF (bundled in `inc/fpdf.php`) for the PDF export
-- PHPMailer (the copy bundled with WordPress) for e-mails
-- jQuery 3.8 and Magnific Popup 1.2 (bundled in `assets/js`), Micromodal, Font Awesome kit
+**PHP 8.4 · WordPress 7.1 (custom theme based on _s) · MariaDB 11.8 · jQuery · FPDF · Docker**
 
-## Project structure
+## Run it locally
 
-```
-database.sql                       custom tables (CV sections, contact messages)
-wp-content/
-  plugins/                         empty (third-party plugins removed from the repo)
-  themes/sably/
-    functions.php                  loads inc/*
-    inc/main.php                   theme setup, scripts, admin "Contact" page
-    inc/roles.php                  "recruiter" and "client" roles
-    inc/func.php                   validation helpers, createCv() (PDF)
-    inc/function_mail.php          sendMailer() (SMTP settings from wp-config.php)
-    inc/fpdf.php, inc/font/        FPDF library
-    ajax/ajax-deleteDataCv.php     AJAX handler to delete a CV entry
-    template-*.php                 one page template per screen
-    header.php, footer.php         layout and confirmation modals
-    assets/                        CSS, JS, images
+```sh
+docker compose up -d
+docker compose run --rm cli /tools/setup.sh   # installs WordPress, activates the theme, loads demo data
 ```
 
-## Running locally
+Open http://localhost:4290. Demo accounts (password `demo-password`): candidate `candidat@example.com`, recruiter `recruteur@example.com`. WordPress admin: `admin` / `admin-password`. Running `setup.sh` again resets the demo data.
 
-Requirements: a local WordPress stack (XAMPP, MAMP, Local, etc.) with PHP 8.1 or later
-(tested on 8.4) and MySQL/MariaDB. WordPress 5.5 or later is needed (the theme uses its
-bundled PHPMailer); it is tested up to WordPress 7.1.
+## How it works
 
-1. Install WordPress. In `wp-config.php`, set the table prefix the code expects:
-   ```php
-   $table_prefix = 'wp_sbl_';
-   ```
-2. Copy this repository's `wp-content/themes/sably` into your `wp-content/themes/`
-   and activate the **sably** theme.
-3. Import `database.sql` into the WordPress database (custom tables). If you imported an
-   older copy of this file, add the CV creation date used by the recruiter list:
-   `ALTER TABLE sbl_cv ADD created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;`
-4. Create one WordPress page per template, with these slugs (the code redirects to them):
-   `home`, `login`, `signin`, `validmail`, `forgot`, `newpass`, `profile`, `recruiter`,
-   `recruitersingle`, `contact`, `legal`, `403`, `404`.
-   Set `home` as the static front page and use "Post name" permalinks.
-5. For e-mails (account validation, password reset, CV notification), add your SMTP
-   account to `wp-config.php`:
-   ```php
-   define('SABLY_SMTP_HOST', 'smtp.example.com');
-   define('SABLY_SMTP_PORT', 465);
-   define('SABLY_SMTP_SECURE', 'ssl');
-   define('SABLY_SMTP_USER', 'no-reply@example.com');
-   define('SABLY_SMTP_PASS', 'change-me');
-   ```
-6. Candidates sign up through the site. Recruiter accounts are created in the WordPress
-   admin with the *Recruteur* role.
+- The theme is the whole application: each screen is a page template (`template-*.php`) that handles its own form posts.
+- On activation (`after_switch_theme`, and again in the admin when the schema version changes) `inc/setup.php` creates the roles, the CV tables with `dbDelta` and the pages with their slugs, sets the front page and "Post name" permalinks. It is idempotent and renames the unprefixed `sbl_*` tables of older installs to `{prefix}sbl_*`.
+- CV data lives in custom tables (`{prefix}sbl_cv` plus one table per section); every query goes through `$wpdb->prepare` or `$wpdb->insert/update`, and all output is escaped.
+- `inc/auth.php` issues validation and reset tokens (64 hex characters from `random_bytes`, stored as SHA-256 hashes with an expiry, deleted once used) and blocks the login of unvalidated accounts through the `authenticate` filter. Validation links last 24 h and reset links 30 minutes: the original 3 minutes was shorter than common e-mail delays.
+- Forms carry WordPress nonces; recruiters and candidates only reach their own area.
 
-Optional development tools (run in `wp-content/themes/sably`; not needed to use the theme):
-`composer install` (PHP_CodeSniffer with WordPress Coding Standards 3 and PHPCompatibilityWP,
-`composer lint:wpcs` / `composer lint:php`) and `npm install` (`@wordpress/scripts`, Dart Sass,
-RTLCSS). Both lock files are committed; `composer audit` and `npm audit` report no known
-vulnerabilities.
+<details><summary>Project structure</summary>
 
-## Limitations
+```
+compose.yaml                  local stack: WordPress (php8.4-apache), MariaDB 11.8, WP-CLI
+tools/setup.sh                install WordPress, activate the theme, seed
+tools/seed.php                demo recruiter and 8 candidates with full CVs
+docs/screenshots/             README images
+wp-content/themes/sably/
+  functions.php               loads inc/*
+  inc/setup.php               activation: roles, tables (dbDelta + migration), pages
+  inc/auth.php                tokens, validation/reset e-mails, login check
+  inc/func.php                validation helpers, CV queries, PDF export
+  inc/function_mail.php       sably_mail() (wp_mail, optional SMTP)
+  inc/main.php                theme setup, assets, admin "Contact" page, access helpers
+  template-*.php              one template per page (home, login, signin, profile, recruiter, ...)
+  assets/                     CSS (polish.css = 2026 clean-up), JS, images
+```
+</details>
 
-- Pages and their slugs must be created by hand; there is no setup script.
-- Custom CV tables are not prefixed and are not created on theme activation.
-- Account validation is stored in user meta, but login does not refuse accounts whose
-  e-mail is not validated.
-- The e-mail and password reset tokens are generated with `rand()` and the advertised
-  expiry (3 minutes) is not enforced.
-- Several queries still build SQL by string concatenation with integer IDs, and most
-  output is not escaped. Student project: not production-ready.
+<details><summary>Configuration</summary>
+
+`compose.yaml` reads these variables (copy `.env.example` to `.env` to change them):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SABLY_PORT` | `4290` | Local HTTP port |
+| `SABLY_URL` | `http://localhost:4290` | Site URL used by `setup.sh` |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `wordpress` | MariaDB database and account |
+| `WP_DEBUG` | `0` | `1` shows PHP notices and writes every e-mail (with its links) to the container log |
+
+To send real e-mails, define an SMTP account in `wp-config.php` (never commit it):
+`SABLY_SMTP_HOST`, `SABLY_SMTP_PORT`, `SABLY_SMTP_SECURE`, `SABLY_SMTP_USER`, `SABLY_SMTP_PASS`.
+Without it, `wp_mail()` uses the server's default mailer. Recruiter accounts are created in the WordPress admin with the *Recruteur* role.
+</details>
+
+## Team & credits
+
+- Lucas Bellier ([ImJustLucas](https://github.com/ImJustLucas)): login system, CV builder, PDF export, tab system.
+- Safia Medjahed: responsive layout, modals, contact and about pages.
+- Kais Amirouche ([KA3SS](https://github.com/KA3SS)): early CSS, home page video.
+- Basile Martin (credited in the legal notice) and a committer recorded as `unknown`: sign-up, e-mail validation, forgotten password.
+- Younes Bessa ([YounesBessa](https://github.com/YounesBessa)): front-end, about 30 of 248 commits (see role above).
+
+Original team repository: [Kais-Amirouche/sably](https://github.com/Kais-Amirouche/sably). This fork was cleaned up in 2026 (security fixes, automatic setup, Docker, UI polish).
+Built on the [_s (Underscores)](https://underscores.me/) starter theme; PDFs with [FPDF](http://www.fpdf.org/).
