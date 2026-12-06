@@ -14,6 +14,7 @@
 const SABLY_TOKEN_TTL = [
     'validation' => DAY_IN_SECONDS,
     'reset'      => 30 * MINUTE_IN_SECONDS,
+    'email'      => DAY_IN_SECONDS,
 ];
 const SABLY_RESEND_DELAY = MINUTE_IN_SECONDS;
 
@@ -82,6 +83,50 @@ function sably_send_reset_email(WP_User $user): bool
         . '<p>Le lien est valable jusqu\'au ' . esc_html($expires) . ' et ne peut être utilisé qu\'une fois. '
         . 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail.</p>';
     return sably_mail($user->user_email, 'Sably : mot de passe oublié', $message);
+}
+
+/**
+ * E-mail change: the new address is kept in user meta and only replaces the current one
+ * when the link sent to it is opened (same token rules as the account validation).
+ */
+function sably_send_email_change_email(WP_User $user, string $newEmail): bool
+{
+    update_user_meta($user->ID, 'sably_pending_email', $newEmail);
+    $token   = sably_issue_token($user->ID, 'email');
+    $link    = add_query_arg('change', 'email', sably_token_link('validmail', $user->ID, $token));
+    $expires = wp_date('d/m/Y à H:i', time() + SABLY_TOKEN_TTL['email']);
+    $message = '<p>Vous avez demandé à utiliser cette adresse pour votre compte Sably.</p>'
+        . '<p><a href="' . esc_url($link) . '">Confirmer ma nouvelle adresse e-mail</a></p>'
+        . '<p>Le lien est valable jusqu\'au ' . esc_html($expires) . ' et ne peut être utilisé qu\'une fois. '
+        . 'Votre ancienne adresse reste active tant que la nouvelle n\'est pas confirmée.</p>';
+    return sably_mail($newEmail, 'Sably : confirmez votre nouvelle adresse e-mail', $message);
+}
+
+/** Address waiting for confirmation, '' if none or if its link has expired. */
+function sably_pending_email(int $userId): string
+{
+    $expires = (int) get_user_meta($userId, 'sably_email_expires', true);
+    return $expires >= time() ? (string) get_user_meta($userId, 'sably_pending_email', true) : '';
+}
+
+/**
+ * Applies a confirmed e-mail change. Returns false if the link is invalid, expired, used,
+ * or if the address was taken by another account in the meantime.
+ */
+function sably_confirm_email_change(int $userId, string $token): bool
+{
+    if (!sably_check_token($userId, 'email', $token)) {
+        return false;
+    }
+    $newEmail = (string) get_user_meta($userId, 'sably_pending_email', true);
+    sably_consume_token($userId, 'email');
+    delete_user_meta($userId, 'sably_pending_email');
+    $owner = email_exists($newEmail);
+    if (!is_email($newEmail) || ($owner && (int) $owner !== $userId)) {
+        return false;
+    }
+    $result = wp_update_user(['ID' => $userId, 'user_email' => $newEmail]);
+    return !is_wp_error($result);
 }
 
 /**

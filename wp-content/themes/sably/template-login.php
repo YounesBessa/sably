@@ -60,6 +60,8 @@ get_header();
     <?php $status = $_GET['id'] ?? ''; ?>
     <?php if ($status === 'new') { ?>
         <p class="welcome">Votre adresse e-mail est validée, vous pouvez vous connecter.</p>
+    <?php } elseif ($status === 'email') { ?>
+        <p class="welcome">Votre nouvelle adresse e-mail est confirmée.</p>
     <?php } elseif ($status === 'reset') { ?>
         <p class="welcome">Mot de passe modifié avec succès.</p>
     <?php } ?>

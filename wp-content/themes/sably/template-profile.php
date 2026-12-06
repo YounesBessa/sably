@@ -59,13 +59,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        $newEmail = '';
         $email = sably_post('email-infoUser');
         if ($email !== '' && $email !== $user->user_email) {
             $errors = validMail($errors, $email, 'email-infoUser');
             if (empty($errors['email-infoUser']) && email_exists($email)) {
                 $errors['email-infoUser'] = 'Cette adresse est déjà utilisée';
             }
-            $update['user_email'] = $email;
+            $newEmail = $email; // applied only once the new address is confirmed
         }
 
         $meta = [];
@@ -102,7 +103,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($meta as $key => $value) {
                 update_user_meta($userId, $key, $value);
             }
-            sably_redirect('profile', ['saved' => 1]);
+            $args = ['saved' => 1];
+            if ($newEmail !== '') {
+                sably_send_email_change_email($user, $newEmail);
+                $args['email'] = 'pending';
+            }
+            sably_redirect('profile', $args);
         }
     }
 
@@ -190,6 +196,13 @@ get_header();
     <div id="sheet">
         <h2 class="titleSection">Mon profil</h2>
         <h3 class="featuredInformation">Informations personnelles</h3>
+        <?php $pendingEmail = sably_pending_email($userId); ?>
+        <?php if ($pendingEmail !== '') { ?>
+            <p class="form-message form-message--success">Un lien de confirmation a été envoyé à <strong><?php echo esc_html($pendingEmail); ?></strong> (valable 24 h). Votre adresse actuelle reste active jusqu'à la validation.</p>
+        <?php } ?>
+        <?php if (!empty($_GET['email']) && $_GET['email'] === 'changed') { ?>
+            <p class="form-message form-message--success">Votre nouvelle adresse e-mail est confirmée.</p>
+        <?php } ?>
         <?php if (!empty($_GET['saved'])) { ?>
             <p class="form-message form-message--success">Vos informations ont été enregistrées.</p>
         <?php } ?>
