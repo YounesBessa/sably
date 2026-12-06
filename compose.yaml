@@ -1,0 +1,58 @@
+# Local development stack: WordPress (PHP 8.4) + MariaDB 11.8 + WP-CLI.
+# Quick start (see README): docker compose up -d && docker compose run --rm cli /tools/setup.sh
+name: sably
+
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-wordpress}
+      MARIADB_USER: ${DB_USER:-wordpress}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-wordpress}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+  wordpress:
+    image: wordpress:php8.4-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${SABLY_PORT:-4290}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-wordpress}
+      WORDPRESS_DEBUG: ${WP_DEBUG:-0}
+    volumes:
+      - wp:/var/www/html
+      - ./wp-content/themes/sably:/var/www/html/wp-content/themes/sably
+
+  # WP-CLI, only started on demand: docker compose run --rm cli <wp command>
+  cli:
+    image: wordpress:cli-php8.4
+    profiles: ["tools"]
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-wordpress}
+      SABLY_URL: ${SABLY_URL:-http://localhost:4290}
+    volumes:
+      - wp:/var/www/html
+      - ./wp-content/themes/sably:/var/www/html/wp-content/themes/sably
+      - ./tools:/tools:ro
+
+volumes:
+  db:
+  wp:
