@@ -91,7 +91,7 @@ if (!empty($_POST['submittedInfoUser'])) {
     if (!empty($_POST['telephone-infoUser'])) {
         $preDataUser['meta_value'] = cleanXSS($_POST['telephone-infoUser']);
         if ($preDataUser['meta_value'] != $current_user->telephone) {
-            if (!is_int(intval($preDataUser['telephone']))) {
+            if (!is_int(intval($preDataUser['meta_value']))) {
                 $errors['telephone-infoUser'] = 'Veuillez saisir un chiffre';
             } else {
                 if (count($errors) == 0) {

@@ -9,7 +9,7 @@ function debug($var)
 
 function cleanXSS($notSafe)
 {
-    return trim(strip_tags($notSafe));
+    return trim(strip_tags((string) $notSafe));
 }
 
 function emptyError($errors,$value,$key){

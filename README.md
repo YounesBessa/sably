@@ -47,10 +47,10 @@ recorded as `unknown` (sign-up, e-mail validation, forgotten password) and me.
 ## Tech stack
 
 - WordPress (custom theme based on the `_s` / Underscores starter)
-- PHP, `$wpdb` for the custom tables
+- PHP 8.1+ (tested on PHP 8.4 with WordPress 7.1), `$wpdb` for the custom tables
 - FPDF (bundled in `inc/fpdf.php`) for the PDF export
 - PHPMailer (the copy bundled with WordPress) for e-mails
-- jQuery 3.5, Micromodal, Magnific Popup, Font Awesome kit
+- jQuery 3.8 and Magnific Popup 1.2 (bundled in `assets/js`), Micromodal, Font Awesome kit
 
 ## Project structure
 
@@ -73,8 +73,9 @@ wp-content/
 
 ## Running locally
 
-Requirements: a local WordPress stack (XAMPP, MAMP, Local, etc.) with PHP 7.4+ and
-MySQL/MariaDB. WordPress 5.5 or later is needed (the theme uses its bundled PHPMailer).
+Requirements: a local WordPress stack (XAMPP, MAMP, Local, etc.) with PHP 8.1 or later
+(tested on 8.4) and MySQL/MariaDB. WordPress 5.5 or later is needed (the theme uses its
+bundled PHPMailer); it is tested up to WordPress 7.1.
 
 1. Install WordPress. In `wp-config.php`, set the table prefix the code expects:
    ```php
@@ -82,7 +83,9 @@ MySQL/MariaDB. WordPress 5.5 or later is needed (the theme uses its bundled PHPM
    ```
 2. Copy this repository's `wp-content/themes/sably` into your `wp-content/themes/`
    and activate the **sably** theme.
-3. Import `database.sql` into the WordPress database (custom tables).
+3. Import `database.sql` into the WordPress database (custom tables). If you imported an
+   older copy of this file, add the CV creation date used by the recruiter list:
+   `ALTER TABLE sbl_cv ADD created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;`
 4. Create one WordPress page per template, with these slugs (the code redirects to them):
    `home`, `login`, `signin`, `validmail`, `forgot`, `newpass`, `profile`, `recruiter`,
    `recruitersingle`, `contact`, `legal`, `403`, `404`.
@@ -98,6 +101,12 @@ MySQL/MariaDB. WordPress 5.5 or later is needed (the theme uses its bundled PHPM
    ```
 6. Candidates sign up through the site. Recruiter accounts are created in the WordPress
    admin with the *Recruteur* role.
+
+Optional development tools (run in `wp-content/themes/sably`; not needed to use the theme):
+`composer install` (PHP_CodeSniffer with WordPress Coding Standards 3 and PHPCompatibilityWP,
+`composer lint:wpcs` / `composer lint:php`) and `npm install` (`@wordpress/scripts`, Dart Sass,
+RTLCSS). Both lock files are committed; `composer audit` and `npm audit` report no known
+vulnerabilities.
 
 ## Limitations
 

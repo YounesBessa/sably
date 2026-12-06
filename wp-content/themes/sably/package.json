@@ -17,10 +17,15 @@
     "url": "https://github.com/Automattic/_s/issues"
   },
   "devDependencies": {
-    "@wordpress/scripts": "^12.1.0",
-    "dir-archiver": "^1.1.1",
-    "node-sass": "^4.14.1",
-    "rtlcss": "^2.5.0"
+    "@wordpress/scripts": "^37.3.0",
+    "dir-archiver": "^4.0.0",
+    "rtlcss": "^4.4.0",
+    "sass": "^1.108.2"
+  },
+  "overrides": {
+    "markdownlint-cli": "^0.50.1",
+    "katex": "^0.19.1",
+    "npm-packlist": "^11.3.2"
   },
   "rtlcssConfig": {
     "options": {
@@ -36,8 +41,8 @@
     "map": false
   },
   "scripts": {
-    "watch": "node-sass sass/ -o ./ --source-map true --output-style expanded --indent-type tab --indent-width 1 -w",
-    "compile:css": "node-sass sass/ -o ./ && stylelint '*.css' --fix || true && stylelint '*.css' --fix",
+    "watch": "sass sass/:./ --source-map --style=expanded --watch",
+    "compile:css": "sass sass/:./ --no-source-map && stylelint '*.css' --fix || true && stylelint '*.css' --fix",
     "compile:rtl": "rtlcss style.css style-rtl.css",
     "lint:scss": "wp-scripts lint-style 'sass/**/*.scss'",
     "lint:js": "wp-scripts lint-js 'js/*.js'",

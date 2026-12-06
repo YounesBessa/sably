@@ -20,10 +20,12 @@ CREATE TABLE IF NOT EXISTS `wp_sbl_contact` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- One CV per candidate (status 0 = deleted)
+-- (databases imported from an older copy of this file: ALTER TABLE sbl_cv ADD `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;)
 CREATE TABLE IF NOT EXISTS `sbl_cv` (
   `id`      INT(11)    NOT NULL AUTO_INCREMENT,
   `id_user` BIGINT(20) UNSIGNED NOT NULL, -- wp_sbl_users.ID
   `status`  TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP, -- shown in the recruiter CV list
   PRIMARY KEY (`id`),
   KEY `idx_cv_user` (`id_user`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

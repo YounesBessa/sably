@@ -80,7 +80,7 @@ function sably_scripts()
 
 	//Include custom Jquery
 	wp_deregister_script('jquery');
-	wp_enqueue_script('jquery', get_template_directory_uri() . '/assets/js/jquery-3.5.1.min.js', array(), null, true);
+	wp_enqueue_script('jquery', get_template_directory_uri() . '/assets/js/jquery-3.8.0.min.js', array(), null, true);
 
 	//font awesome
 	wp_enqueue_script('fontAwesome-js', 'https://kit.fontawesome.com/ceee3d5b7f.js', array(), null, true);
@@ -96,7 +96,7 @@ function sably_scripts()
 	//Main js
 	wp_enqueue_script('mainJs', get_template_directory_uri() . '/assets/js/main.js', array(), null, true);
 	//AJAX
-	wp_localize_script('mainJs', 'ajaxurl', admin_url('admin-ajax.php'));
+	wp_add_inline_script('mainJs', 'var ajaxurl = ' . wp_json_encode(admin_url('admin-ajax.php')) . ';', 'before');
 
 	wp_enqueue_style('sably-style-2', get_template_directory_uri() . '/assets/css/style.css', array(), '');
 	wp_enqueue_style('sably-style', get_stylesheet_uri(), array(), _S_VERSION);
