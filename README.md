@@ -12,7 +12,7 @@ An online CV library built as a WordPress theme: candidates write their CV secti
 - A candidate profile to edit personal details and build a CV: experiences, education, skills, hobbies and awards.
 - One-click PDF preview or download of the CV (FPDF).
 - A recruiter area listing every published CV, with a detail page and the same PDF export.
-- Forgotten password by e-mail, contact form saved to the database and listed in the WordPress admin.
+- Changing the e-mail address requires confirming the new one; forgotten password by e-mail, contact form saved to the database and listed in the WordPress admin.
 - Pages, database tables and roles are created automatically when the theme is activated.
 
 | Home | CV list (recruiter) | Candidate dashboard |
@@ -80,7 +80,7 @@ Without it, `wp_mail()` uses the server's default mailer. Recruiter accounts are
 - Lucas Bellier ([ImJustLucas](https://github.com/ImJustLucas)): login system, CV builder, PDF export, tab system.
 - Safia Medjahed: responsive layout, modals, contact and about pages.
 - Kais Amirouche ([KA3SS](https://github.com/KA3SS)): early CSS, home page video.
-- Basile Martin (credited in the legal notice) and a committer recorded as `unknown`: sign-up, e-mail validation, forgotten password.
+- A teammate whose commits are recorded as `unknown` (38 commits, mostly on the login, sign-up, e-mail validation and password reset templates).
 - Younes Bessa ([YounesBessa](https://github.com/YounesBessa)): front-end, about 30 of 248 commits (see role above).
 
 Original team repository: [Kais-Amirouche/sably](https://github.com/Kais-Amirouche/sably). This fork was cleaned up in 2026 (security fixes, automatic setup, Docker, UI polish).
