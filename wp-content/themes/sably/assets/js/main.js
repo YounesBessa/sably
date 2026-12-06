@@ -6,17 +6,19 @@ $(document).ready(function () {
   //Systeme d'onglet de la home
   //---------------------------
 
-  $(".button-home").on("click", function () {
+  $(".nav_buttons .button-home").on("click", function (e) {
+    if (!$("section#home").length) return;
+    e.preventDefault();
     $("section#about").fadeOut("");
-    $("section#contact").fadeOut("");
     setTimeout(function () {
       $("section#home").fadeIn("");
     }, 500);
   });
 
-  $(".button-about").on("click", function () {
+  $(".nav_buttons .button-about").on("click", function (e) {
+    if (!$("section#about").length) return;
+    e.preventDefault();
     $("section#home").fadeOut("");
-    $("section#contact").fadeOut("");
     setTimeout(function () {
       $("section#about").fadeIn("");
     }, 500);
@@ -27,8 +29,6 @@ $(document).ready(function () {
   //------------------------
 
   MicroModal.init({
-    onShow: (modal) => console.info(`${modal.id} is shown`),
-    onClose: (modal) => console.info(`${modal.id} is hidden`),
     openTrigger: "data-custom-open",
     closeTrigger: "data-custom-close",
     openClass: "is-open",
@@ -36,48 +36,51 @@ $(document).ready(function () {
     disableFocus: false,
     awaitOpenAnimation: false,
     awaitCloseAnimation: false,
-    debugMode: true,
   });
 
   //--------------------
-  //Popup plugin
+  //Popup plugin (home page video)
   //--------------------
 
   $(".logo-play a").magnificPopup({
     type: "iframe",
-    src: "https://youtu.be/35WJCcbp6a0",
-    // other options
   });
 
   //------------------
   //PROFILE ADD DATA CV EFFECT
   //------------------
 
-  $(".showFormButton").click(function () {
-    idButton = $(this).attr("id").split("-");
-    thisForm = "form#form" + idButton[0];
-    if ($(thisForm).is(":visible")) {
-      $(thisForm).slideToggle(500);
-    } else {
-      $(thisForm).slideDown(500);
-    }
+  $(".showFormButton").on("click", function () {
+    var idButton = $(this).attr("id").split("-");
+    $("form#form" + idButton[0]).slideToggle(400);
   });
 
-  $("input").focus(function () {
-    $(this).prev().addClass("animation");
+  $("input, textarea").on("focus", function () {
+    $(this).prev("i").addClass("animation");
   });
 
-  $("input").focusout(function () {
-    $(this).prev().removeClass("animation");
+  $("input, textarea").on("blur", function () {
+    $(this).prev("i").removeClass("animation");
   });
 
-  //------------------
-  //FIN JQUERY
-  //------------------
+  //-------------------------------
+  //Delete confirmation modals (profile)
+  //-------------------------------
+
+  $(".deleteButton").on("click", function () {
+    var entry = $(this).closest(".singleContent");
+    $("#deleteDataInCv1").val(entry.attr("data-id"));
+    $("#deleteDataInCv2").val(entry.attr("data-type"));
+    MicroModal.show("modal-delete");
+  });
+
+  $(".deleteButtonCV").on("click", function () {
+    MicroModal.show("modal-deleteCv");
+  });
 });
 
 //--------------------
-//Animation home page
+//Typing animation in the page header
 //--------------------
 
 class TypeWriter {
@@ -87,46 +90,31 @@ class TypeWriter {
     this.txt = "";
     this.wordIndex = 0;
     this.wait = parseInt(wait, 10);
-    this.type();
     this.isDeleting = false;
+    this.span = document.createElement("span");
+    this.span.className = "txt";
+    this.txtElement.replaceChildren(this.span);
+    this.type();
   }
 
   type() {
-    // Current index of word
-    const current = this.wordIndex % this.words.length;
-    // Get full text of current word
-    const fullTxt = this.words[current];
+    const fullTxt = this.words[this.wordIndex % this.words.length];
 
-    // Check if deleting
-    if (this.isDeleting) {
-      // Remove char
-      this.txt = fullTxt.substring(0, this.txt.length - 1);
-    } else {
-      // Add char
-      this.txt = fullTxt.substring(0, this.txt.length + 1);
-    }
+    this.txt = this.isDeleting
+      ? fullTxt.substring(0, this.txt.length - 1)
+      : fullTxt.substring(0, this.txt.length + 1);
 
-    // Insert txt into element
-    this.txtElement.innerHTML = `<span class="txt">${this.txt}</span>`;
+    // textContent, not innerHTML: the words can contain the user's name
+    this.span.textContent = this.txt;
 
-    // Initial Type Speed
-    let typeSpeed = 100;
+    let typeSpeed = this.isDeleting ? 50 : 100;
 
-    if (this.isDeleting) {
-      typeSpeed /= 2;
-    }
-
-    // If word is complete
     if (!this.isDeleting && this.txt === fullTxt) {
-      // Make pause at end
       typeSpeed = this.wait;
-      // Set delete to true
       this.isDeleting = true;
     } else if (this.isDeleting && this.txt === "") {
       this.isDeleting = false;
-      // Move to next word
       this.wordIndex++;
-      // Pause before start typing
       typeSpeed = 500;
     }
 
@@ -134,55 +122,10 @@ class TypeWriter {
   }
 }
 
-// Init On DOM Load
-document.addEventListener("DOMContentLoaded", init);
-
-// Init App
-function init() {
+document.addEventListener("DOMContentLoaded", function () {
   const txtElement = document.querySelector(".txt-type");
+  if (!txtElement) return;
   const words = JSON.parse(txtElement.getAttribute("data-words"));
   const wait = txtElement.getAttribute("data-wait");
-  // Init TypeWriter
   new TypeWriter(txtElement, words, wait);
-}
-
-//-------------------------------
-//Open delete modal
-//-------------------------------
-
-$(".deleteButton").on("click", function () {
-  getId = $(this).parent().parent().attr("data-id");
-  getType = $(this).parent().parent().attr("data-type");
-  $("#deleteDataInCv1").attr("value", getId);
-  $("#deleteDataInCv2").attr("value", getType);
-  MicroModal.show("modal-delete");
-});
-
-$("#deleteDataInCv").on("click", function () {
-  console.log("yes");
-  data = {
-    id: $(this).attr("data-delete-id"),
-    typeData: $(this).attr("data-delete-type"),
-    action: "delete_data_CV",
-  };
-});
-
-$(".parametreButton2 .deleteButtonCV").on("click", function () {
-  MicroModal.show("modal-deleteCv");
-});
-
-$(".parametreButton2 .downloadButton").on("click", function () {
-  MicroModal.show("modal-download");
-});
-
-$(".parametreButton2 .apercuButton").on("click", function () {
-  MicroModal.show("modal-apercu");
-});
-
-$(".parametreButton3 .downloadButton").on("click", function () {
-  MicroModal.show("modal-download-recruiter");
-});
-
-$(".parametreButton3 .apercuButton").on("click", function () {
-  MicroModal.show("modal-apercu-recruiter");
 });

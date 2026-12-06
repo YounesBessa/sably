@@ -2,312 +2,122 @@
 /*
 Template Name: recruitersingle
 */
-$user = wp_get_current_user();
-if (!is_user_logged_in()) {
-  wp_redirect(site_url() . "/login");
-  exit;
-}
-if(in_array( 'client', (array) $user->roles )){
-  wp_redirect(site_url() . "/profile");
-  exit;
-}
+sably_require_role('recruiter');
 
-global $wpdb;
-// id user
-if (empty($_GET['id'])) {
-  $link = esc_url(home_url('404'));
-  header('Location: '.$link);
-  exit;
-}
-$get = explode("@", $_GET['id']);
-if(!empty($get[0])) {
-  $cvid = $get[0];
-}
-if(!empty($get[1])) {
-  $cvuser = $get[1];
+// The CV id is the only parameter; its owner is read from the database.
+$cv     = sably_get_cv(isset($_GET['cvid']) ? absint($_GET['cvid']) : 0);
+$cvUser = $cv ? get_userdata((int) $cv->id_user) : false;
+
+if (!$cv || !$cvUser) {
+  status_header(404);
+  get_header(); ?>
+  <div id="recruiterBackground">
+    <div class="wrap-sheet">
+      <div id="sheet">
+        <h2 class="titleSection">CV introuvable</h2>
+        <p class="empty-state">Ce CV n'existe pas ou a été supprimé par son auteur.</p>
+        <p class="empty-state"><a class="loginbutton" href="<?php echo esc_url(home_url('recruiter/')); ?>">Retour à la liste</a></p>
+      </div>
+    </div>
+  </div>
+  <?php
+  get_footer();
+  return;
 }
 
-$cvid = $_GET['cvid'];
-$cvuser = $_GET['id'];
+$sections = sably_get_cv_sections((int) $cv->id);
 
-if (!is_numeric($cvid)) {
-  die('CV introuvable');
-}
-if (!is_numeric($cvuser)) {
-  die('Utilisateur introuvable');
-}
-$cvid = (int) $cvid;
-$cvuser = (int) $cvuser;
-
-$wpdb_tablename = $wpdb->prefix . 'usermeta';
-$sql = "SELECT * FROM $wpdb_tablename WHERE user_id = $cvuser AND meta_key = 'first_name'";
-$sql2 = "SELECT * FROM $wpdb_tablename WHERE user_id = $cvuser AND meta_key = 'last_name'";
-$user_prenom = $wpdb->get_results($sql);
-$user_nom = $wpdb->get_results($sql2);
-
-
-
-
-  //DOWNLOAD CV
-if(!empty($_POST['download-cv-recruiter'])){
-
-  //Get experience
-  $sql = "SELECT * FROM sbl_experience WHERE id_cv = $cvid AND status = 1; ";
-  $userCvExperiences = $wpdb->get_results($sql);
-
-  //Get formation
-  $sql = "SELECT * FROM sbl_formation WHERE id_cv = $cvid AND status = 1;";
-  $userCvFormations = $wpdb->get_results($sql);
-
-  //Get skill
-  $sql = "SELECT * FROM sbl_skill WHERE id_cv = $cvid AND status = 1;";
-  $userCvSkills = $wpdb->get_results($sql);
-
-  //Get loisir
-  $sql = "SELECT * FROM sbl_loisir WHERE id_cv = $cvid AND status = 1;";
-  $userCvLoisirs = $wpdb->get_results($sql);
-
-  //Get reward
-  $sql = "SELECT * FROM sbl_reward WHERE id_cv = $cvid AND status = 1;";
-  $userCvRewards = $wpdb->get_results($sql);
-
-  createCv('D', get_userdata($cvuser), $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
-
+if (!empty($_POST['download-cv-recruiter']) || !empty($_POST['apercu-cv-recruiter'])) {
+  createCv(!empty($_POST['download-cv-recruiter']) ? 'D' : 'I', $cvUser, $sections);
 }
 
-//Lancer un aperçu du CV
+$name   = sably_full_name($cvUser->first_name, $cvUser->last_name, $cvUser->user_login);
+$titles = [
+  'experience' => 'Expériences',
+  'formation'  => 'Formation',
+  'skill'      => 'Compétences',
+  'loisir'     => 'Loisirs',
+  'reward'     => 'Récompenses',
+];
+$selfUrl = add_query_arg('cvid', (int) $cv->id, home_url('recruitersingle/'));
 
-if(!empty($_POST['apercu-cv-recruiter'])){
-
-  //Get experience
-  $sql = "SELECT * FROM sbl_experience WHERE id_cv = $cvid AND status = 1; ";
-  $userCvExperiences = $wpdb->get_results($sql);
-
-  //Get formation
-  $sql = "SELECT * FROM sbl_formation WHERE id_cv = $cvid AND status = 1;";
-  $userCvFormations = $wpdb->get_results($sql);
-
-  //Get skill
-  $sql = "SELECT * FROM sbl_skill WHERE id_cv = $cvid AND status = 1;";
-  $userCvSkills = $wpdb->get_results($sql);
-
-  //Get loisir
-  $sql = "SELECT * FROM sbl_loisir WHERE id_cv = $cvid AND status = 1;";
-  $userCvLoisirs = $wpdb->get_results($sql);
-
-  //Get reward
-  $sql = "SELECT * FROM sbl_reward WHERE id_cv = $cvid AND status = 1;";
-  $userCvRewards = $wpdb->get_results($sql);
-
-  createCv('I', get_userdata($cvuser), $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
-
-}
-
-
-// HTML
-global $post; ?>
-
-
-<!doctype html>
-<html <?php echo language_attributes();?>>
-
-<head>
-	<meta charset="<?php bloginfo('charset'); ?>">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<link rel="profile" href="https://gmpg.org/xfn/11">
-	<link rel="preconnect" href="https://fonts.gstatic.com">
-	<link href="https://fonts.googleapis.com/css2?family=Dosis:wght@400;700&display=swap" rel="stylesheet">
-
-	<?php wp_head(); ?>
-</head>
-
-<body <?php body_class(); ?>>
-	<?php wp_body_open(); ?>
-		<div class="wrap-recruiter">
-			<div id="page" class="site">
-				<header id="masthead" class="site-header">
-					<div class="header-wrap">
-						<div class="nav_logo">
-								<div class="logoSably tabButton button-home">
-									<a id="home"><img class="image_on" src="<?php echo get_template_directory_uri() ?>/assets/img/logo_bleu1.png" alt="logo" /><img class="image_off" src="<?php echo get_template_directory_uri() ?>/assets/img/logo_bleu2.png" alt="logo" /></a>
-								</div>
-						</div>
-						<div class="nav_buttons">
-								<div><a class="tabButton button-home" href="<?php echo esc_url(home_url('home')) ?>">Accueil</a></div>
-								<div><a class="tabButton button-contact" href="<?php echo esc_url(home_url('contact')) ?>">Contact</a></div>
-								<div><a class="tabButton button-logout" href="<?php echo wp_logout_url(home_url()); ?>">Déconnexion</a></div>
-						</div>
-						<div class="nav_login">
-								<a style="background-color: #1dd1a1;" class="tabButton button-login" href="<?php echo esc_url(home_url('recruiter')) ?>"> <i class="fas fa-user" style="color: #fff;"></i> | Espace Recrutement</a>
-						</div>
-					</div>
-				</header><!-- #masthead -->
+get_header();
+?>
 
 <div id="recruiterBackground">
 
   <section id="intro">
     <div class="petite-boite">
-      <h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words='["bonjour <?php if (!empty($current_user->first_name) && $current_user->first_name != '') {
-                                                                                                echo $current_user->first_name;
-                                                                                              } else {
-                                                                                                echo $current_user->user_login;
-                                                                                              } ?> ! ", "Voici la liste des CVs.", "Trouvez le bon candidat !"]'></span>|</h1>
+      <h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words="<?php echo sably_typewriter_words(['CV de ' . $name, 'Trouvez le bon candidat !']); ?>"></span>|</h1>
     </div>
-
-    <p class="subTitleWebSite">Bienvenue sur votre espace recruteur</p>
-
-
+    <p class="subTitleWebSite">Espace recruteur</p>
   </section>
 
   <div class="wrap-sheet">
     <div id="sheet">
+      <p class="back-link"><a href="<?php echo esc_url(home_url('recruiter/')); ?>"><i class="fas fa-arrow-left"></i> Tous les CV</a></p>
 
-
-    <div class="optionCV">
-
-      <div class="parametreButton3">
-          <div class="apercuButton hvr-underline-from-left"><i class="far fa-eye"></i> Aperçu</div>
-          <div class="downloadButton hvr-underline-from-center"><i class="fas fa-file-download"></i> Télécharger</div>
+      <div class="cv-header">
+        <div>
+          <h2 class="cv-name"><?php echo esc_html($name); ?></h2>
+          <?php if (!empty($sections['experience'][0])) { ?>
+            <p class="cv-headline"><?php echo esc_html($sections['experience'][0]->title); ?></p>
+          <?php } ?>
+          <ul class="cv-contact">
+            <li><i class="far fa-envelope"></i> <a href="<?php echo esc_url('mailto:' . $cvUser->user_email); ?>"><?php echo esc_html($cvUser->user_email); ?></a></li>
+            <?php if (sably_user_field($cvUser, 'telephone') !== '') { ?>
+              <li><i class="fas fa-phone"></i> <?php echo esc_html(sably_user_field($cvUser, 'telephone')); ?></li>
+            <?php } ?>
+            <?php if (sably_user_field($cvUser, 'adresse') !== '') { ?>
+              <li><i class="fas fa-map-marker-alt"></i> <?php echo esc_html(sably_user_field($cvUser, 'adresse')); ?></li>
+            <?php } ?>
+            <?php if (sably_user_field($cvUser, 'age') !== '') { ?>
+              <li><i class="fas fa-birthday-cake"></i> <?php echo esc_html(sably_user_field($cvUser, 'age')); ?> ans</li>
+            <?php } ?>
+          </ul>
+        </div>
+        <div class="parametreButton3">
+          <form method="post" action="<?php echo esc_url($selfUrl); ?>" target="_blank">
+            <button class="apercuButton" type="submit" name="apercu-cv-recruiter" value="1"><i class="far fa-eye"></i> Aperçu PDF</button>
+          </form>
+          <form method="post" action="<?php echo esc_url($selfUrl); ?>">
+            <button class="downloadButton" type="submit" name="download-cv-recruiter" value="1"><i class="fas fa-file-download"></i> Télécharger</button>
+          </form>
+        </div>
       </div>
 
-      </div>
       <div class="detail">
-        <h2 class="titleSection">Detail CV</h2>
-
-
-        <?php if (!empty($user_prenom[0]->meta_value) && $user_nom[0]->meta_value) { ?>
-          <p class="nomcv"><?= $user_prenom[0]->meta_value;  ?></p>
-          <p class="nomcv"><?= $user_nom[0]->meta_value;  ?></p>
-        <?php  } else { ?>
-          <p><?php $wpdb_tablename = $wpdb->prefix . 'users';
-              $sql = "SELECT user_login FROM $wpdb_tablename WHERE ID = $cvuser";
-              $user_login = $wpdb->get_var($sql);
-              echo $user_login ?></p>
-        <?php }
-
-        $wpdb_experience = 'sbl_experience';
-        $wpdb_formation = 'sbl_formation';
-        $wpdb_loisir = 'sbl_loisir';
-        $wpdb_reward = 'sbl_reward';
-        $wpdb_skill = 'sbl_skill';
-
-
-        // Experience
-        $sql1 = "SELECT * FROM $wpdb_experience WHERE id_cv = $cvid";
-        $user_experiences = $wpdb->get_results($sql1);
-        // Formation
-        $sql2 = "SELECT * FROM $wpdb_formation WHERE id_cv = $cvid";
-        $user_formations = $wpdb->get_results($sql2);
-        // Loisir
-        $sql3 = "SELECT * FROM $wpdb_loisir WHERE id_cv = $cvid";
-        $user_loisirs = $wpdb->get_results($sql3);
-        // Reward
-        $sql4 = "SELECT * FROM $wpdb_reward WHERE id_cv = $cvid";
-        $user_rewards = $wpdb->get_results($sql4);
-        // Skill
-        $sql5 = "SELECT * FROM $wpdb_skill WHERE id_cv = $cvid";
-        $user_skills = $wpdb->get_results($sql5);
-
-        ?>
-        <h1>Expériences:</h1>
-        <br>
-        <?php
-        foreach ($user_experiences as $user_experience) {
-        ?>
-          <p><?php if (!empty($user_experience->title)) {
-                echo $user_experience->title;
-              }  ?></p>
-          <p><?php if (!empty($user_experience->subtitle)) {
-                echo $user_experience->subtitle;
-              }  ?></p>
-          <p><?php if (!empty($user_experience->description)) {
-                echo $user_experience->description;
-              }  ?></p>
-        <?php }
-
-        ?>
-        <br>
-        <h1>Formations:</h1>
-        <br>
-        <?php
-        foreach ($user_formations as $user_formation) {
-        ?>
-          <p><?php if (!empty($user_formation->title)) {
-                echo $user_formation->title;
-              }  ?></p>
-          <p><?php if (!empty($user_formation->subtitle)) {
-                echo $user_formation->subtitle;
-              }  ?></p>
-          <p><?php if (!empty($user_formation->description)) {
-                echo $user_formation->description;
-              }  ?></p>
-        <?php }
-
-        ?>
-        <br>
-        <h1>Loisirs:</h1>
-        <br>
-        <?php
-        foreach ($user_loisirs as $user_loisir) {
-        ?>
-          <p><?php if (!empty($user_loisir->title)) {
-                echo $user_loisir->title;
-              }  ?></p>
-          <p><?php if (!empty($user_loisir->subtitle)) {
-                echo $user_loisir->subtitle;
-              }  ?></p>
-        <?php }
-
-        ?>
-        <br>
-        <h1>Rewards:</h1>
-        <br>
-        <?php
-        foreach ($user_rewards as $user_reward) {
-        ?>
-          <p><?php if (!empty($user_reward->title)) {
-                echo $user_reward->title;
-              } ?></p>
-          <p><?php if (!empty($user_reward->date)) {
-                echo $user_reward->date;
-              } ?></p>
-          <p><?php if (!empty($user_reward->description)) {
-                echo $user_reward->description;
-              } ?></p>
-        <?php }
-
-        ?>
-        <br>
-        <h1>Skills:</h1>
-        <br>
-        <?php
-        foreach ($user_skills as $user_skill) {
-        ?>
-          <p><?php if (!empty($user_skill->title)) {
-                echo $user_skill->title;
-              } ?></p>
-          <p><?php if (!empty($user_skill->subtitle)) {
-                echo $user_skill->subtitle;
-              } ?></p>
-          <p><?php if (!empty($user_skill->description)) {
-                echo $user_skill->description;
-              } ?></p>
-
-        <?php }
-
-        ?>
-
+        <?php foreach ($titles as $key => $title) {
+          if (empty($sections[$key])) {
+            continue;
+          } ?>
+          <section class="cv-section cv-section--<?php echo esc_attr($key); ?>">
+            <h3 class="titleCvSection"><?php echo esc_html($title); ?></h3>
+            <?php if ($key === 'skill' || $key === 'loisir') { ?>
+              <ul class="cv-tags">
+                <?php foreach ($sections[$key] as $row) { ?>
+                  <li><?php echo esc_html($row->title); ?><?php if (!empty($row->subtitle)) { ?> <span><?php echo esc_html($row->subtitle); ?></span><?php } ?></li>
+                <?php } ?>
+              </ul>
+            <?php } else { ?>
+              <?php foreach ($sections[$key] as $row) { ?>
+                <div class="cv-entry">
+                  <h4><?php echo esc_html($row->title); ?></h4>
+                  <?php if (!empty($row->subtitle) || !empty($row->date)) { ?>
+                    <p class="cv-entry-meta"><?php echo esc_html($row->subtitle ?? $row->date); ?></p>
+                  <?php } ?>
+                  <?php if (!empty($row->description)) { ?>
+                    <p><?php echo nl2br(esc_html($row->description)); ?></p>
+                  <?php } ?>
+                </div>
+              <?php } ?>
+            <?php } ?>
+          </section>
+        <?php } ?>
       </div>
-
     </div>
-
-
   </div>
 </div>
-
-
-
-
 
 <?php
 get_footer();

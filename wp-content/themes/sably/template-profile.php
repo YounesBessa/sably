@@ -2,377 +2,186 @@
 /*
 Template Name: profile
 */
-require get_template_directory() . '/inc/function_mail.php';
-global $current_user;
-wp_get_current_user();
-$user = wp_get_current_user();
-
-if (!is_user_logged_in()) {
-    wp_redirect(site_url() . "/login");
-    exit;
-}
-
-if(in_array( 'recruiter', (array) $user->roles )){
-    wp_redirect(site_url() . "/403");
-    exit;
-  }
+$user   = sably_require_role('client');
+$userId = $user->ID;
 $errors = array();
+$notice = '';
 
-//---------------------------
-//Change personal data
-//---------------------------
+/**
+ * CV sections: table => [heading, add button label, fields].
+ * Field: name => [label, required, min, max, input type].
+ */
+$sectionsConfig = [
+    'experience' => ['Mes expériences', 'Ajouter une expérience', [
+        'title'       => ['Poste', true, 2, 100, 'text'],
+        'subtitle'    => ['Entreprise, lieu, dates', true, 2, 100, 'text'],
+        'description' => ['Description', true, 2, 10000, 'textarea'],
+    ]],
+    'formation' => ['Ma formation', 'Ajouter une formation', [
+        'title'       => ['Diplôme', true, 2, 100, 'text'],
+        'subtitle'    => ['École, dates', true, 2, 100, 'text'],
+        'description' => ['Description', true, 2, 10000, 'textarea'],
+    ]],
+    'skill' => ['Mes compétences', 'Ajouter une compétence', [
+        'title'       => ['Compétence', true, 2, 100, 'text'],
+        'subtitle'    => ['Niveau (optionnel)', false, 2, 100, 'text'],
+        'description' => ['Description (optionnel)', false, 2, 10000, 'textarea'],
+    ]],
+    'loisir' => ['Mes loisirs', 'Ajouter un loisir', [
+        'title'    => ['Loisir', true, 2, 100, 'text'],
+        'subtitle' => ['Précision (optionnel)', false, 2, 100, 'text'],
+    ]],
+    'reward' => ['Mes récompenses', 'Ajouter une récompense', [
+        'title'       => ['Récompense', true, 2, 100, 'text'],
+        'date'        => ['Date', true, 2, 30, 'text'],
+        'description' => ['Description (optionnel)', false, 2, 10000, 'textarea'],
+    ]],
+];
 
-if (!empty($_POST['submittedInfoUser'])) {
+$userCV = sably_get_user_cv($userId);
 
-    $where = ['ID' => get_current_user_id()];
-    $whereMeta = ['user_id' => get_current_user_id()];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!wp_verify_nonce($_POST['_sably_nonce'] ?? '', 'sably_profile')) {
+        wp_die('La page a expiré, veuillez réessayer.', 'Sably', ['response' => 403, 'back_link' => true]);
+    }
 
-    $preDataUser = array();
-    $preDataUserEmail = array();
+    //---------------------------
+    // Change personal data
+    //---------------------------
+    if (!empty($_POST['submittedInfoUser'])) {
+        $update = ['ID' => $userId];
 
-    if (!empty($_POST['name-infoUser'])) {
-        $preDataUser['meta_value'] = cleanXSS($_POST['name-infoUser']);
-        if ($preDataUser['meta_value'] !== $current_user->last_name) {
-            $errors = validText($errors, $preDataUser['meta_value'], 'name-infoUser', 2, 30);
-            if (count($errors) == 0) {
-                $whereMeta['meta_key'] = 'last_name';
-                $wpdb->update($wpdb->prefix . 'usermeta', $preDataUser, $whereMeta);
+        foreach (['last_name' => 'name-infoUser', 'first_name' => 'firstname-infoUser'] as $field => $key) {
+            $value = sably_post($key);
+            if ($value !== '' && $value !== $user->$field) {
+                $errors = validText($errors, $value, $key, 2, 30);
+                $update[$field] = $value;
             }
+        }
+
+        $email = sably_post('email-infoUser');
+        if ($email !== '' && $email !== $user->user_email) {
+            $errors = validMail($errors, $email, 'email-infoUser');
+            if (empty($errors['email-infoUser']) && email_exists($email)) {
+                $errors['email-infoUser'] = 'Cette adresse est déjà utilisée';
+            }
+            $update['user_email'] = $email;
+        }
+
+        $meta = [];
+        $age  = sably_post('age-infoUser');
+        if ($age !== '') {
+            if (!ctype_digit($age) || (int) $age < 14 || (int) $age > 99) {
+                $errors['age-infoUser'] = 'Veuillez saisir un âge entre 14 et 99';
+            }
+            $meta['age'] = (string) (int) $age;
+        }
+        $adresse = sably_post('adresse-infoUser');
+        if ($adresse !== '') {
+            $errors = validText($errors, $adresse, 'adresse-infoUser', 2, 100);
+            $meta['adresse'] = $adresse;
+        }
+        $telephone = sably_post('telephone-infoUser');
+        if ($telephone !== '') {
+            if (!preg_match('/^\+?[0-9 .-]{6,20}$/', $telephone)) {
+                $errors['telephone-infoUser'] = 'Veuillez saisir un numéro de téléphone valide';
+            }
+            $meta['telephone'] = $telephone;
+        }
+
+        $newPassword = sably_post_raw('newPassword-infoUser');
+        if ($newPassword !== '') {
+            $errors = validPass($errors, $newPassword, 'newPassword-infoUser', sably_post_raw('newPasswordConfirm-infoUser'), 8, 64);
+            $update['user_pass'] = $newPassword;
+        }
+
+        if (empty($errors)) {
+            if (count($update) > 1) {
+                wp_update_user($update); // keeps the current session when the password changes
+            }
+            foreach ($meta as $key => $value) {
+                update_user_meta($userId, $key, $value);
+            }
+            sably_redirect('profile', ['saved' => 1]);
         }
     }
 
-    if (!empty($_POST['firstname-infoUser'])) {
-        $preDataUser['meta_value'] = cleanXSS($_POST['firstname-infoUser']);
-        if ($preDataUser['meta_value'] !== $current_user->first_name) {
-            $errors = validText($errors, $preDataUser['meta_value'], 'firstname-infoUser', 2, 30);
-            if (count($errors) == 0) {
-                $whereMeta['meta_key'] = 'first_name';
-                $wpdb->update($wpdb->prefix . 'usermeta', $preDataUser, $whereMeta);
-            }
-        }
+    //---------------
+    // Create CV
+    //---------------
+    if (!empty($_POST['submit_create_CV']) && !$userCV) {
+        $wpdb->insert(sably_table('cv'), ['id_user' => $userId, 'created_at' => current_time('mysql')], ['%d', '%s']);
+        sably_mail($user->user_email, 'Votre CV Sably', '<p>Bravo, votre CV est créé ! Complétez-le depuis votre espace profil.</p>');
+        sably_redirect('profile');
     }
 
-    if (!empty($_POST['email-infoUser'])) {
-        $preDataUserEmail['user_email'] = cleanXSS($_POST['email-infoUser']);
-        if ($preDataUserEmail['user_email'] !== $current_user->user_email) {
-            $errors = validMail($errors, $preDataUserEmail['user_email'], 'email-infoUser');
-            if (count($errors) == 0) {
-                $wpdb->update($wpdb->prefix . 'users', $preDataUserEmail, $where);
-            }
+    if ($userCV) {
+        //------------------------
+        // Delete CV
+        //------------------------
+        if (!empty($_POST['delete-cv'])) {
+            $wpdb->update(sably_table('cv'), ['status' => 0], ['id' => $userCV->id], ['%d'], ['%d']);
+            sably_redirect('profile');
         }
-    }
 
-
-    if (!empty($_POST['age-infoUser'])) {
-        $preDataUser['meta_value'] = cleanXSS($_POST['age-infoUser']);
-        if ($preDataUser['meta_value'] != $current_user->age) {
-            if (!is_int(intval($preDataUser['meta_value']))) {
-                $errors['age-infoUser'] = 'Veuillez saisir un chiffre';
-            } else {
-                if (count($errors) == 0) {
-                    $whereMeta['meta_key'] = 'age';
-                    $wpdb->update($wpdb->prefix . 'usermeta', $preDataUser, $whereMeta);
+        //---------------------------
+        // Add an entry to a CV section
+        //---------------------------
+        $section = sably_post('cv-section');
+        if (!empty($_POST['submitted-add']) && isset($sectionsConfig[$section])) {
+            $row    = ['id_cv' => (int) $userCV->id];
+            $format = ['%d'];
+            foreach ($sectionsConfig[$section][2] as $field => [$label, $required, $min, $max]) {
+                $value = sably_post($section . '-' . $field);
+                if ($required || $value !== '') {
+                    $errors = validText($errors, $value, $section . '-' . $field, $min, $max);
+                }
+                if ($value !== '') {
+                    $row[$field] = $value;
+                    $format[]    = '%s';
                 }
             }
-        }
-    }
-
-    if (!empty($_POST['adresse-infoUser'])) {
-        $preDataUser['meta_value'] = cleanXSS($_POST['adresse-infoUser']);
-        if ($preDataUser['meta_value'] !== $current_user->adresse) {
-            $errors = validText($errors, $preDataUser['meta_value'], 'adresse-infoUser', 2, 30);
-            if (count($errors) == 0) {
-                $whereMeta['meta_key'] = 'adresse';
-                $wpdb->update($wpdb->prefix . 'usermeta', $preDataUser, $whereMeta);
+            if (empty($errors)) {
+                $wpdb->insert(sably_table($section), $row, $format);
+                sably_redirect('profile');
             }
         }
-    }
 
-    if (!empty($_POST['telephone-infoUser'])) {
-        $preDataUser['meta_value'] = cleanXSS($_POST['telephone-infoUser']);
-        if ($preDataUser['meta_value'] != $current_user->telephone) {
-            if (!is_int(intval($preDataUser['meta_value']))) {
-                $errors['telephone-infoUser'] = 'Veuillez saisir un chiffre';
-            } else {
-                if (count($errors) == 0) {
-                    $whereMeta['meta_key'] = 'telephone';
-                    $wpdb->update($wpdb->prefix . 'usermeta', $preDataUser, $whereMeta);
-                }
+        //---------------------------
+        // Delete an entry (soft delete), only in the user's own CV
+        //---------------------------
+        if (!empty($_POST['delete-data-cv'])) {
+            $type = sably_post('delete-type');
+            $id   = absint(sably_post('delete-id'));
+            if ($id && in_array($type, sably_cv_sections(), true)) {
+                $wpdb->update(sably_table($type), ['status' => 0], ['id' => $id, 'id_cv' => (int) $userCV->id], ['%d'], ['%d', '%d']);
             }
+            sably_redirect('profile');
+        }
+
+        //---------------------------
+        // PDF: download or preview
+        //---------------------------
+        if (!empty($_POST['download-cv']) || !empty($_POST['apercu-cv'])) {
+            createCv(!empty($_POST['download-cv']) ? 'D' : 'I', $user, sably_get_cv_sections((int) $userCV->id));
         }
     }
-
-    if (!empty($_POST['newPassword-infoUser'])) {
-        $newPassword = cleanXSS($_POST['newPassword-infoUser']);
-        if (!empty($_POST['newPasswordConfirm-infoUser'])) {
-            $newPasswordConfirm = cleanXSS($_POST['newPasswordConfirm-infoUser']);
-            $errors = validPass($errors, $newPassword, 'newPassword', $newPasswordConfirm, 4, 30);
-            if (count($errors) == 0) {
-                $wpdb->update($wpdb->prefix . 'users', ['user_pass' => wp_hash_password($newPassword)], $where);
-            }
-        }
-    }
-
-    if (count($errors) === 0) {
-        wp_redirect(site_url() . "/profile");
-    }
 }
 
-//---------------
-//Create CV
-//---------------
-if (!empty($_POST['submit_create_CV'])) {
-    $data = ['id_user' => get_current_user_id()];
-    $wpdb->insert('sbl_cv', $data);
+$cvData = $userCV ? sably_get_cv_sections((int) $userCV->id) : [];
+$openSection = !empty($errors) ? sably_post('cv-section') : '';
 
-    //ENVOIE MAIL//
-    $mailexpediteur = ''; // empty = SMTP account from wp-config.php (see inc/function_mail.php)
-    $passwordmail = '';
-    $mailrecepteur = $current_user->user_email;
-    $object = 'Votre CV';
-    $message = 'Bravo, vous venez de renseigner votre CV, il est disponible dans votre espace profil';
+/** Value of a profile field for an input (POSTed value after an error, else the stored one). */
+$fieldValue = function (string $postKey, string $stored): string {
+    return isset($_POST[$postKey]) ? sably_post($postKey) : $stored;
+};
 
-
-    sendMailer($mailexpediteur, $passwordmail, $mailrecepteur, $object, $message);
-
-
-    /// FIN ENVOIE MAIL //
-}
-
-//----------------------
-//USER HAS CV  ?
-//----------------------
-$userHasCV = false;
-$idUser = get_current_user_id();
-$sql = "SELECT * FROM sbl_cv WHERE id_user = $idUser AND status = 1; ";
-$userCV = $wpdb->get_results($sql);
-if (!empty($userCV[0])) {
-    $userCV = $userCV[0];
-    $userHasCV = true;
-}
-
-//------------------------
-//delete CV
-//------------------------
-
-if(!empty($_POST['delete-cv'])){
-    $data = ['status' => '0'];
-    $where = ['id' => $userCV->id];
-    $wpdb->update('sbl_cv', $data, $where);
-    wp_redirect(site_url() . "/profile");
-}
-
-//-----------------------
-//GET CV INFO
-//-----------------------
-
-if ($userHasCV) {
-
-    //Get experience
-    $sql = "SELECT * FROM sbl_experience WHERE id_cv = $userCV->id AND status = 1; ";
-    $userCvExperiences = $wpdb->get_results($sql);
-
-    //Get formation
-    $sql = "SELECT * FROM sbl_formation WHERE id_cv = $userCV->id AND status = 1;";
-    $userCvFormations = $wpdb->get_results($sql);
-
-    //Get skill
-    $sql = "SELECT * FROM sbl_skill WHERE id_cv = $userCV->id AND status = 1;";
-    $userCvSkills = $wpdb->get_results($sql);
-
-    //Get loisir
-    $sql = "SELECT * FROM sbl_loisir WHERE id_cv = $userCV->id AND status = 1;";
-    $userCvLoisirs = $wpdb->get_results($sql);
-
-    //Get reward
-    $sql = "SELECT * FROM sbl_reward WHERE id_cv = $userCV->id AND status = 1;";
-    $userCvRewards = $wpdb->get_results($sql);
-}
-
-//---------------------------
-//INSERT DATA INTO CV
-//---------------------------
-
-//ADD EXPERIENCE
-
-if (!empty($_POST['submitted-AddExperience'])) {
-    //initialize array
-    $addExperience = array();
-    $addExperience['id_cv'] = $userCV->id;
-    //Clean XSS
-    $addExperience['title'] = cleanXSS($_POST['title-AddExperience']);
-    $addExperience['subtitle'] = cleanXSS($_POST['subtitle-AddExperience']);
-    $addExperience['description'] = cleanXSS($_POST['desc-AddExperience']);
-
-    //Check if text is long enough
-
-    $errors = validText($errors, $addExperience['title'], 'title-AddExperience', 2, 100);
-    $errors = validText($errors, $addExperience['subtitle'], 'subtitle-AddExperience', 2, 100);
-    $errors = validText($errors, $addExperience['description'], 'desc-AddExperience', 2, 10000);
-
-    if (count($errors) == 0) {
-        $format = array('%s', '%s', '%s');
-        $wpdb->insert('sbl_experience', $addExperience, $format);
-        wp_redirect(site_url() . "/profile");
-    }
-}
-
-//ADD FORMATION
-
-if (!empty($_POST['submitted-addFormation'])) {
-    //initialize array
-    $addFormation = array();
-    $addFormation['id_cv'] = $userCV->id;
-    //Clean XSS
-    $addFormation['title'] = cleanXSS($_POST['title-addFormation']);
-    $addFormation['subtitle'] = cleanXSS($_POST['subtitle-addFormation']);
-    $addFormation['description'] = cleanXSS($_POST['desc-addFormation']);
-
-    //Check if text is long enough
-
-    $errors = validText($errors, $addFormation['title'], 'title-addFormation', 2, 100);
-    $errors = validText($errors, $addFormation['subtitle'], 'subtitle-addFormation', 2, 100);
-    $errors = validText($errors, $addFormation['description'], 'desc-addFormation', 2, 10000);
-
-    if (count($errors) == 0) {
-        $format = array('%s', '%s', '%s');
-        $wpdb->insert('sbl_formation', $addFormation, $format);
-        wp_redirect(site_url() . "/profile");
-    }
-}
-
-//ADD SKILL
-
-if (!empty($_POST['submitted-addSkill'])) {
-    //initialize array
-    $addSkill = array();
-    $addSkill['id_cv'] = $userCV->id;
-    //Clean XSS
-    $addSkill['title'] = cleanXSS($_POST['title-addSkill']);
-    //Check if text is long enough
-
-    $errors = validText($errors, $addSkill['title'], 'title-addSkill', 2, 100);
-
-    //optionnal option
-    if (!empty($_POST['subtitle-addSkill'])) {
-        //Clean XSS
-        $addSkill['subtitle'] = cleanXSS($_POST['subtitle-addSkill']);
-
-        //Check if text is long enough
-        $errors = validText($errors, $addSkill['subtitle'], 'subtitle-addSkill', 2, 100);
-    }
-
-    if (!empty($_POST['desc-addSkill'])) {
-        //Clean XSS
-        $addSkill['description'] = cleanXSS($_POST['desc-addSkill']);
-
-        //Check if text is long enough
-        $errors = validText($errors, $addSkill['description'], 'desc-addSkill', 2, 10000);
-    }
-
-    if (count($errors) == 0) {
-        $format = array('%s', '%s', '%s');
-        $wpdb->insert('sbl_skill', $addSkill, $format);
-        wp_redirect(site_url() . "/profile");
-    }
-}
-
-//ADD LOISIR
-
-if (!empty($_POST['submitted-addLoisir'])) {
-    //initialize array
-    $addLoisir = array();
-    $addLoisir['id_cv'] = $userCV->id;
-
-    //required option
-
-    //Clean XSS
-    $addLoisir['title'] = cleanXSS($_POST['title-addLoisir']);
-
-    //check is text is long enough
-    $errors = validText($errors, $addLoisir['title'], 'title-addLoisir', 2, 100);
-
-    //optionnal option
-    if (!empty($_POST['subtitle-addLoisir'])) {
-        //Clean XSS
-        $addLoisir['subtitle'] = cleanXSS($_POST['subtitle-addLoisir']);
-        //Check if text is long enough
-        $errors = validText($errors, $addLoisir['subtitle'], 'subtitle-addLoisir', 2, 100);
-    }
-
-    if (count($errors) == 0) {
-        $format = array('%s', '%s', '%s');
-        $wpdb->insert('sbl_loisir', $addLoisir, $format);
-        wp_redirect(site_url() . "/profile");
-    }
-}
-
-//ADD REWARD
-
-if (!empty($_POST['submitted-addReward'])) {
-    //initialize array
-    $addReward = array();
-    $addReward['id_cv'] = $userCV->id;
-    //Clean XSS
-    $addReward['title'] = cleanXSS($_POST['title-addReward']);
-    $addReward['date'] = cleanXSS($_POST['date-addReward']);
-    //Check if text is long enough
-
-    $errors = validText($errors, $addReward['title'], 'title-addReward', 2, 100);
-    $errors = validText($errors, $addReward['date'], 'date-addReward', 2, 30);
-
-    //optionnal option
-    if (!empty($_POST['desc-addReward'])) {
-        //Clean XSS
-        $addReward['description'] = cleanXSS($_POST['desc-addReward']);
-
-        //Check if text is long enough
-        $errors = validText($errors, $addReward['description'], 'desc-addReward', 2, 10000);
-    }
-
-    if (count($errors) == 0) {
-        $format = array('%s', '%s', '%s');
-        $wpdb->insert('sbl_reward', $addReward, $format);
-        wp_redirect(site_url() . "/profile");
-    }
-}
-
-//Delete data
-if (!empty($_POST['delete-data-cv'])) {
-
-    $id = cleanXSS($_POST['data-delete-type']);
-    $type = cleanXSS($_POST['data-delete-id']);
-
-    if (is_numeric($id) && $userHasCV && in_array($type, ['experience', 'formation', 'skill', 'loisir', 'reward'], true)) {
-        $data = ['status' => '0'];
-        $where = ['id' => (int) $id, 'id_cv' => $userCV->id];
-        $wpdb->update('sbl_' . $type, $data, $where);
-        wp_redirect(site_url() . "/profile");
-    } else {
-        wp_redirect(site_url() . "/profile");
-    }
-}
-
-//DOWNLOAD CV
-if(!empty($_POST['download-cv'])){
-
-    createCv('D', $current_user, $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
-
-}
-
-//Lancer un aperçu du CV
-
-if(!empty($_POST['apercu-cv'])){
-
-    createCv('I', $current_user, $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards);
-
-}
 get_header();
 ?>
 
 <section id="intro">
     <div class="petite-boite">
-        <h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words='["bonjour <?php if (!empty($current_user->first_name) && $current_user->first_name != '') { echo $current_user->first_name;} else { echo $current_user->user_login;} ?> ! ", "Voici votre profil ", "retrouvez votre cv plus bas !"]'></span>|</h1>
+        <h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words="<?php echo sably_typewriter_words(['Bonjour ' . sably_display_first_name($user) . ' !', 'Voici votre profil', 'Retrouvez votre CV plus bas !']); ?>"></span>|</h1>
     </div>
     <p class="subTitleWebSite">Bienvenue sur votre espace candidat</p>
 </section>
@@ -380,115 +189,43 @@ get_header();
 <div class="wrap-sheet">
     <div id="sheet">
         <h2 class="titleSection">Mon profil</h2>
-        <h3 class="featuredInformation">Informations complémentaires</h3>
-        <form id="formInfoUser" method="post" action="<?php echo esc_url(home_url('profile')) ?>">
+        <h3 class="featuredInformation">Informations personnelles</h3>
+        <?php if (!empty($_GET['saved'])) { ?>
+            <p class="form-message form-message--success">Vos informations ont été enregistrées.</p>
+        <?php } ?>
+        <form id="formInfoUser" method="post" action="<?php echo esc_url(home_url('profile/')); ?>">
+            <?php wp_nonce_field('sably_profile', '_sably_nonce'); ?>
             <section id="infoUser">
-                <div class="leftColumnUser">
-
-                    <div class="input-area-infoUser">
-                        <label for="name-infoUser">nom</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="text" name="name-infoUser" id="name-infoUser" <?php if (!empty($current_user->last_name) && $current_user->last_name != '') {
-                                                                                        echo 'value="' . $current_user->last_name . '"';
-                                                                                    } else {
-                                                                                        echo 'placeholder="Doe"';
-                                                                                    } ?>>
+                <?php
+                $columns = [
+                    'leftColumnUser' => [
+                        'name-infoUser'      => ['Nom', 'text', $user->last_name, 'Dupont', 'family-name'],
+                        'firstname-infoUser' => ['Prénom', 'text', $user->first_name, 'Camille', 'given-name'],
+                        'email-infoUser'     => ['E-mail', 'email', $user->user_email, 'vous@exemple.fr', 'email'],
+                        'age-infoUser'       => ['Âge', 'number', sably_user_field($user, 'age'), 'Votre âge', 'off'],
+                    ],
+                    'rightColumnUser' => [
+                        'adresse-infoUser'            => ['Adresse', 'text', sably_user_field($user, 'adresse'), 'Ville ou adresse', 'street-address'],
+                        'telephone-infoUser'          => ['Téléphone', 'tel', sably_user_field($user, 'telephone'), '06 12 34 56 78', 'tel'],
+                        'newPassword-infoUser'        => ['Nouveau mot de passe', 'password', '', 'Laisser vide pour ne pas changer', 'new-password'],
+                        'newPasswordConfirm-infoUser' => ['Confirmer', 'password', '', '', 'new-password'],
+                    ],
+                ];
+                foreach ($columns as $class => $inputs) { ?>
+                    <div class="<?php echo esc_attr($class); ?>">
+                        <?php foreach ($inputs as $key => [$label, $type, $stored, $placeholder, $autocomplete]) { ?>
+                            <div class="input-area-infoUser">
+                                <label for="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label>
+                                <i class="fas fa-arrow-right"></i>
+                                <input type="<?php echo esc_attr($type); ?>" name="<?php echo esc_attr($key); ?>" id="<?php echo esc_attr($key); ?>"
+                                    value="<?php echo $type === 'password' ? '' : esc_attr($fieldValue($key, (string) $stored)); ?>"
+                                    placeholder="<?php echo esc_attr($placeholder); ?>" autocomplete="<?php echo esc_attr($autocomplete); ?>">
+                            </div>
+                            <span class="error-infoUser"><?php echo esc_html($errors[$key] ?? ''); ?></span>
+                        <?php } ?>
                     </div>
-                    <span class="error-infoUser error-name-infoUser"><?php if (!empty($errors['name-infoUser']) && $errors['name-infoUser'] != '') {
-                                                                            echo $errors['name-infoUser'];
-                                                                        } ?></span>
-
-
-                    <div class="input-area-infoUser">
-                        <label for="firstname-infoUser">prénom</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="text" name="firstname-infoUser" id="firstname-infoUser" <?php if (!empty($current_user->first_name) && $current_user->first_name != '') {
-                                                                                                    echo 'value="' . $current_user->first_name . '"';
-                                                                                                } else {
-                                                                                                    echo 'placeholder="John"';
-                                                                                                } ?>>
-                    </div>
-                    <span class="error-infoUser error-firstname-infoUser"><?php if (!empty($errors['firstname-infoUser']) && $errors['firstname-infoUser'] != '') {
-                                                                                echo $errors['firstname-infoUser'];
-                                                                            } ?></span>
-
-
-                    <div class="input-area-infoUser">
-                        <label for="email-infoUser">email</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="text" name="email-infoUser" id="email-infoUser" <?php if (!empty($current_user->user_email) && $current_user->user_email != '') {
-                                                                                            echo 'value="' . $current_user->user_email . '"';
-                                                                                        } else {
-                                                                                            echo 'placeholder="Votre email"';
-                                                                                        } ?>>
-                    </div>
-                    <span class="error-infoUser error-email-infoUser"><?php if (!empty($errors['email-infoUser']) && $errors['email-infoUser'] != '') {
-                                                                            echo $errors['email-infoUser'];
-                                                                        } ?></span>
-
-
-                    <div class="input-area-infoUser">
-                        <label for="age-infoUser">age</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="number" name="age-infoUser" id="age-infoUser" <?php if (!empty($current_user->age) && $current_user->age != '' && $current_user->age != 'default') {
-                                                                                        echo 'value="' . $current_user->age . '"';
-                                                                                    } else {
-                                                                                        echo 'placeholder="Votre age"';
-                                                                                    } ?>>
-                    </div>
-                    <span class="error-infoUser error-age-infoUser"><?php if (!empty($errors['age-infoUser']) && $errors['age-infoUser'] != '') {                                                                       echo $errors['age-infoUser'];
-                                                                    } ?></span>
-
-
-                </div>
-
-                <div class="dividerUser"></div>
-
-                <div class="rightColumnUser">
-
-                    <div class="input-area-infoUser">
-                        <label for="adresse-infoUser">adresse</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="text" name="adresse-infoUser" id="adresse-infoUser" <?php if (!empty($current_user->adresse) && $current_user->adresse != '' && $current_user->adresse != 'default') {
-                                                                                                echo 'value="' . $current_user->adresse . '"';
-                                                                                            } else {
-                                                                                                echo 'placeholder="Votre email"';
-                                                                                            } ?>>
-                    </div>
-                    <span class="error-infoUser error-adresse-infoUser"><?php if (!empty($errors['adresse-infoUser']) && $errors['adresse-infoUser'] != '') {
-                                                                            echo $errors['adresse-infoUser'];
-                                                                        } ?></span>
-
-                    <div class="input-area-infoUser">
-                        <label for="telephone-infoUser">Téléphone</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="tel" name="telephone-infoUser" id="telephone-infoUser" <?php if (!empty($current_user->telephone) && $current_user->telephone != '' && $current_user->telephone != 'default') {
-                                                                                                echo 'value="' . $current_user->telephone . '"';
-                                                                                            } else {
-                                                                                                echo 'placeholder="Votre numéro téléphone"';
-                                                                                            } ?>>
-                    </div>
-                    <span class="error-infoUser error-telephone-infoUser"><?php if (!empty($errors['telephone-infoUser']) && $errors['telephone-infoUser'] != '') {
-                                                                                echo $errors['telephone-infoUser'];
-                                                                            } ?></span>
-
-                    <div class="input-area-infoUser">
-                        <label for="newPassword-infoUser">Nouveau MDP</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="password" name="newPassword-infoUser" id="newPassword-infoUser">
-                    </div>
-                    <span class="error-infoUser error-newPassword-infoUser"><?php if (!empty($errors['newPassword-infoUser']) && $errors['newPassword-infoUser'] != '') {
-                                                                                echo $errors['newPassword-infoUser'];
-                                                                            } ?></span>
-
-                    <div class="input-area-infoUser">
-                        <label for="newPasswordConfirm-infoUser">Confirmer MDP</label>
-                        <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                        <input type="password" name="newPasswordConfirm-infoUser" id="newPasswordConfirm-infoUser">
-                    </div>
-
-                </div>
-
+                    <?php if ($class === 'leftColumnUser') { ?><div class="dividerUser"></div><?php } ?>
+                <?php } ?>
             </section>
 
             <div class="submitButtonInfoUser">
@@ -502,448 +239,116 @@ get_header();
 
         <section id="myCV">
             <h2 class="titleSection">Mon CV</h2>
-            <?php if($userHasCV) { ?>
+            <?php if ($userCV) { ?>
 
                 <div class="optionCV">
-
                     <div class="parametreButton2">
-                        <div class="apercuButton hvr-underline-from-left"><i class="far fa-eye"></i> Aperçu</div>
-                        <div class="downloadButton hvr-underline-from-center"><i class="fas fa-file-download"></i> Télécharger</div>
-                        <div class="deleteButtonCV hvr-underline-from-right"><i class="far fa-trash-alt"></i> Supprimer</div>
+                        <form method="post" action="<?php echo esc_url(home_url('profile/')); ?>" target="_blank">
+                            <?php wp_nonce_field('sably_profile', '_sably_nonce', false); ?>
+                            <button class="apercuButton" type="submit" name="apercu-cv" value="1"><i class="far fa-eye"></i> Aperçu PDF</button>
+                        </form>
+                        <form method="post" action="<?php echo esc_url(home_url('profile/')); ?>">
+                            <?php wp_nonce_field('sably_profile', '_sably_nonce', false); ?>
+                            <button class="downloadButton" type="submit" name="download-cv" value="1"><i class="fas fa-file-download"></i> Télécharger</button>
+                        </form>
+                        <button class="deleteButtonCV" type="button"><i class="far fa-trash-alt"></i> Supprimer</button>
                     </div>
-
                 </div>
 
                 <div class="infosCvUser">
-
-                    <?php if (!empty($current_user->last_name) && $current_user->last_name != '' && !empty($current_user->last_name) && $current_user->last_name != '') { ?>
-
+                    <?php
+                    $infos = [
+                        'Nom'       => sably_full_name($user->first_name, $user->last_name, $user->user_login),
+                        'E-mail'    => $user->user_email,
+                        'Âge'       => sably_user_field($user, 'age') !== '' ? sably_user_field($user, 'age') . ' ans' : '',
+                        'Adresse'   => sably_user_field($user, 'adresse'),
+                        'Téléphone' => sably_user_field($user, 'telephone'),
+                    ];
+                    foreach ($infos as $label => $value) {
+                        if ($value === '') {
+                            continue;
+                        } ?>
                         <div class="infoCvContent">
-                            <div class="titleInfo">
-                                Nom :
-                            </div>
-                            <div class="contentInfo">
-                                <?php echo ucfirst($current_user->last_name) . ' ' . ucfirst($current_user->first_name); ?>
-                            </div>
+                            <div class="titleInfo"><?php echo esc_html($label); ?> :</div>
+                            <div class="contentInfo"><?php echo esc_html($value); ?></div>
                         </div>
-
-                    <?php } else { ?>
-
-                        <div class="infoCvContent">
-                            <div class="contentInfo">
-                                <?php echo $current_user->user_login; ?>
-                            </div>
-                        </div>
-
                     <?php } ?>
-
-                    <?php if (!empty($current_user->user_email) && $current_user->user_email != '') { ?>
-
-                        <div class="infoCvContent">
-                            <div class="titleInfo">
-                                Email :
-                            </div>
-                            <div class="contentInfo">
-                                <?php echo $current_user->user_email; ?>
-                            </div>
-                        </div>
-
-                    <?php } ?>
-
-                    <?php if (!empty($current_user->age) && $current_user->age != '') { ?>
-
-                        <div class="infoCvContent">
-                            <div class="titleInfo">
-                                Age :
-                            </div>
-                            <div class="contentInfo">
-                                <?php echo $current_user->age; ?>
-                            </div>
-                        </div>
-
-                    <?php } ?>
-
-                    <?php if (!empty($current_user->adresse) && $current_user->adresse != '') { ?>
-
-                        <div class="infoCvContent">
-                            <div class="titleInfo">
-                                Adresse :
-                            </div>
-                            <div class="contentInfo">
-                                <?php echo $current_user->adresse; ?>
-                            </div>
-                        </div>
-
-                    <?php } ?>
-
-                    <?php if (!empty($current_user->telephone) && $current_user->telephone != '') { ?>
-
-                        <div class="infoCvContent">
-                            <div class="titleInfo">
-                                Téléphone :
-                            </div>
-                            <div class="contentInfo">
-                                <?php echo $current_user->telephone; ?>
-                            </div>
-                        </div>
-
-                    <?php } ?>
-
                 </div>
 
-                <section class="divider">
-                    <div class="dividerHorizontale"></div>
-                </section>
+                <?php foreach ($sectionsConfig as $section => [$heading, $addLabel, $fields]) {
+                    $formId = 'Add' . ucfirst($section); ?>
+                    <section class="divider">
+                        <div class="dividerHorizontale"></div>
+                    </section>
 
-                <!--  EXPERIENCES-->
-                <h3 class="titleCvSection">Mes expériences :</h3>
-                <section id="MyExperience">
-
-                    <!--LISTING DES EXPERIENCES-->
-                    <div class="listingExperience listing">
-                        <?php foreach ($userCvExperiences as $experience) { ?>
-                            <div class="singleContent singleExperience" data-type="experience" data-id="<?php echo $experience->id; ?>">
-                                <div class="titleContent titleExperience">
-                                    <?php echo $experience->title; ?>
-                                </div>
-                                <div class="subtitleContent titleExperience">
-                                    <?php echo $experience->subtitle; ?>
-                                </div>
-                                <div class="descContent titleExperience">
-                                    <?php echo $experience->description; ?>
-                                </div>
-                                <div class="parametreButton">
-                                    <div class="deleteButton hvr-underline-from-right"><i class="far fa-trash-alt"></i> Supprimer</div>
-                                </div>
-                            </div>
-                        <?php } ?>
-                    </div>
-                    <!-- AJOUTER DES EXPERIENCES-->
-                    <div class="addExperienceContainer formContainer">
-
-                        <div id="AddExperience-Button" class="showFormButton">
-                            Ajouter une expérience
-                        </div>
-
-                        <form action="<?php echo esc_url(home_url('profile')) ?>" class="formSlideEffect hidden" method="post" id="formAddExperience">
-
-                            <div class="row">
-                                <!-- TITLE SECTION-->
-                                <div class="input-area input-area-AddExperience">
-                                    <label for="title-AddExperience">Titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="title-AddExperience" id="title-AddExperience" placeholder="Ajoutez un titre">
-                                </div>
-
-                                <div class="dividerUser"></div>
-
-                                <!-- SUBTITLE SECTION-->
-                                <div class="input-area input-area-AddExperience">
-                                    <label for="subtitle-AddExperience">Sous-titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="subtitle-AddExperience" id="subtitle-AddExperience" placeholder="Ajoutez un sous-titre">
-                                </div>
-
-                            </div>
-
-                            <div class="textArea">
-                                <div class="titleTextArea">Description</div>
-                                <div class="textContent">
-                                    <textarea name="desc-AddExperience" id="descExperience"></textarea>
-                                </div>
-                            </div>
-
-                            <div class="submitButtonAdd submitButtonAddExperience">
-                                <input class="btn-submit-AddExperience" type="submit" name="submitted-AddExperience" value="Sauvegarder">
-                            </div>
-                        </form>
-                    </div>
-                </section>
-
-                <section class="divider">
-                    <div class="dividerHorizontale"></div>
-                </section>
-
-                <!--  FORMATION-->
-                <h3 class="titleCvSection">Ma Formation :</h3>
-                <section id="MyFormation">
-
-                    <!--LISTING DES FORMATIONS-->
-                    <div class="listingFormation listing">
-                        <?php foreach ($userCvFormations as $formation) { ?>
-                            <div class="singleContent singleFormation" data-type="formation" data-id="<?php echo $formation->id; ?>">
-                                <div class="titleContent titleFormation">
-                                    <?php echo $formation->title; ?>
-                                </div>
-                                <div class="subtitleContent subtitleFormation">
-                                    <?php echo $formation->subtitle; ?>
-                                </div>
-                                <div class="descContent descFormation">
-                                    <?php echo $formation->description; ?>
-                                </div>
-                                <div class="parametreButton">
-                                    <div class="deleteButton hvr-underline-from-right"><i class="far fa-trash-alt"></i> Supprimer</div>
-                                </div>
-                            </div>
-                        <?php } ?>
-                    </div>
-
-                    <!-- AJOUTER DES FORMATIONS-->
-                    <div class="addFormation-Container formContainer">
-
-                        <div id="AddFormation-Button" class="showFormButton">
-                            Ajouter une formation
-                        </div>
-
-                        <form action="<?php echo esc_url(home_url('profile')) ?>" class="formSlideEffect hidden" method="post" id="formAddFormation">
-
-                            <div class="row">
-                                <!-- TITLE SECTION-->
-                                <div class="input-area input-area-addFormation">
-                                    <label for="title-addFormation">Titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="title-addFormation" id="title-addFormation" placeholder="Ajoutez un titre">
-                                </div>
-
-                                <div class="dividerUser"></div>
-
-                                <!-- SUBTITLE SECTION-->
-                                <div class="input-area input-area-addFormation">
-                                    <label for="subtitle-addFormation">Sous-titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="subtitle-addFormation" id="subtitle-addFormation" placeholder="Ajoutez un sous-titre">
-                                </div>
-
-                            </div>
-
-                            <div class="textArea">
-                                <div class="titleTextArea">Description</div>
-                                <div class="textContent">
-                                    <textarea name="desc-addFormation" id="descFormation"></textarea>
-                                </div>
-                            </div>
-
-                            <div class="submitButtonAdd submitButtonAddFormation">
-                                <input class="btn-submit-addFormation" type="submit" name="submitted-addFormation" value="Sauvegarder">
-                            </div>
-                        </form>
-                    </div>
-                </section>
-
-                <section class="divider">
-                    <div class="dividerHorizontale"></div>
-                </section>
-
-                <!--  SKILLS -->
-                <h3 class="titleCvSection">Mes compétences :</h3>
-                <section id="MySkill">
-
-                    <!--LISTING DES SKILLS-->
-                    <div class="listingSkill listing">
-                        <?php foreach ($userCvSkills as $skill) { ?>
-                            <div class="singleContent singleSkill" data-type="skill" data-id="<?php echo $skill->id; ?>">
-                                <div class="titleContent titleSkill">
-                                    <?php echo $skill->title; ?>
-                                </div>
-                                <?php if (!empty($skill->subtitle) && $skill->subtitle != '') { ?>
-                                    <div class="subtitleContent subtitleSkill">
-                                        <?php echo $skill->subtitle; ?>
+                    <h3 class="titleCvSection"><?php echo esc_html($heading); ?></h3>
+                    <section id="My<?php echo esc_attr(ucfirst($section)); ?>">
+                        <div class="listing">
+                            <?php if (empty($cvData[$section])) { ?>
+                                <p class="empty-state">Rien pour le moment.</p>
+                            <?php } ?>
+                            <?php foreach ($cvData[$section] as $entry) { ?>
+                                <div class="singleContent" data-type="<?php echo esc_attr($section); ?>" data-id="<?php echo esc_attr($entry->id); ?>">
+                                    <div class="titleContent"><?php echo esc_html($entry->title); ?></div>
+                                    <?php if (!empty($entry->subtitle)) { ?>
+                                        <div class="subtitleContent"><?php echo esc_html($entry->subtitle); ?></div>
+                                    <?php } ?>
+                                    <?php if (!empty($entry->date)) { ?>
+                                        <div class="dateContent"><?php echo esc_html($entry->date); ?></div>
+                                    <?php } ?>
+                                    <?php if (!empty($entry->description)) { ?>
+                                        <div class="descContent"><?php echo nl2br(esc_html($entry->description)); ?></div>
+                                    <?php } ?>
+                                    <div class="parametreButton">
+                                        <button type="button" class="deleteButton"><i class="far fa-trash-alt"></i> Supprimer</button>
                                     </div>
-                                <?php }; ?>
-                                <?php if (!empty($skill->description) && $skill->description != '') { ?>
-                                    <div class="descContent descSkill">
-                                        <?php echo $skill->description; ?>
-                                    </div>
-                                <?php }; ?>
-                                <div class="parametreButton">
-                                    <div class="deleteButton hvr-underline-from-right"><i class="far fa-trash-alt"></i> Supprimer</div>
                                 </div>
-                            </div>
-                        <?php } ?>
-                    </div>
-
-                    <!-- AJOUTER DES SKILLS-->
-                    <div class="addSkillContainer formContainer">
-
-                        <div id="AddSkill-Button" class="showFormButton">
-                            Ajouter une compétence
+                            <?php } ?>
                         </div>
 
-                        <form action="<?php echo esc_url(home_url('profile')) ?>" class="formSlideEffect hidden" method="post" id="formAddSkill">
+                        <div class="formContainer">
+                            <button type="button" id="<?php echo esc_attr($formId); ?>-Button" class="showFormButton"><?php echo esc_html($addLabel); ?></button>
 
-                            <div class="row">
-                                <!-- TITLE SECTION-->
-                                <div class="input-area input-area-addSkill">
-                                    <label for="title-addSkill">Titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="title-addSkill" id="title-addSkill" placeholder="Ajoutez un titre">
+                            <form action="<?php echo esc_url(home_url('profile/') . '#My' . ucfirst($section)); ?>" class="formSlideEffect<?php echo $openSection === $section ? '' : ' hidden'; ?>" method="post" id="form<?php echo esc_attr($formId); ?>">
+                                <?php wp_nonce_field('sably_profile', '_sably_nonce', false); ?>
+                                <input type="hidden" name="cv-section" value="<?php echo esc_attr($section); ?>">
+                                <div class="row">
+                                    <?php foreach ($fields as $field => [$label, $required, $min, $max, $type]) {
+                                        if ($type === 'textarea') {
+                                            continue;
+                                        }
+                                        $key = $section . '-' . $field; ?>
+                                        <div class="input-area">
+                                            <label for="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label>
+                                            <i class="fas fa-arrow-right"></i>
+                                            <input type="text" name="<?php echo esc_attr($key); ?>" id="<?php echo esc_attr($key); ?>" maxlength="<?php echo (int) $max; ?>"
+                                                value="<?php echo $openSection === $section ? esc_attr(sably_post($key)) : ''; ?>">
+                                            <span class="error"><?php echo esc_html($errors[$key] ?? ''); ?></span>
+                                        </div>
+                                    <?php } ?>
                                 </div>
-
-                                <div class="dividerUser"></div>
-
-                                <!-- SUBTITLE SECTION-->
-                                <div class="input-area input-area-addSkill">
-                                    <label for="subtitle-addSkill">Sous-titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="subtitle-addSkill" id="subtitle-addSkill" placeholder="Ajoutez un sous-titre (optionnel)">
-                                </div>
-
-                            </div>
-
-                            <div class="textArea">
-                                <div class="titleTextArea">Description (optionnel) :</div>
-                                <div class="textContent">
-                                    <textarea name="desc-addSkill" id="descSkill"></textarea>
-                                </div>
-                            </div>
-
-                            <div class="submitButtonAdd submitButtonAddSkill">
-                                <input class="btn-submit-addSkill" type="submit" name="submitted-addSkill" value="Sauvegarder">
-                            </div>
-                        </form>
-                    </div>
-                </section>
-
-                <section class="divider">
-                    <div class="dividerHorizontale"></div>
-                </section>
-
-                <!--  LOISIRS -->
-                <h3 class="titleCvSection">Mes loisirs :</h3>
-                <section id="MyLoisir">
-
-                    <!--LISTING DES LOISIRS-->
-                    <div class="listingLoisir listing">
-                        <?php foreach ($userCvLoisirs as $loisir) { ?>
-                            <div class="singleContent singleLoisir" data-type="loisir" data-id="<?php echo $loisir->id; ?>">
-                                <div class="titleContent titleLoisir">
-                                    <?php echo $loisir->title; ?>
-                                </div>
-                                <?php if (!empty($loisir->subtitle) && $loisir->subtitle != '') { ?>
-                                    <div class="subtitleContent subtitleLoisir">
-                                        <?php echo $loisir->subtitle; ?>
+                                <?php if (isset($fields['description'])) {
+                                    $key = $section . '-description'; ?>
+                                    <div class="textArea">
+                                        <label class="titleTextArea" for="<?php echo esc_attr($key); ?>"><?php echo esc_html($fields['description'][0]); ?></label>
+                                        <div class="textContent">
+                                            <textarea name="<?php echo esc_attr($key); ?>" id="<?php echo esc_attr($key); ?>"><?php echo $openSection === $section ? esc_textarea(sably_post($key)) : ''; ?></textarea>
+                                            <span class="error"><?php echo esc_html($errors[$key] ?? ''); ?></span>
+                                        </div>
                                     </div>
-                                <?php }; ?>
-                                <div class="parametreButton">
-                                    <div class="deleteButton hvr-underline-from-right"><i class="far fa-trash-alt"></i> Supprimer</div>
+                                <?php } ?>
+                                <div class="submitButtonAdd">
+                                    <input type="submit" name="submitted-add" value="Sauvegarder">
                                 </div>
-                            </div>
-                        <?php } ?>
-                    </div>
-
-                    <!-- AJOUTER DES LOISIRS-->
-                    <div class="addLoisirContainer formContainer">
-
-                        <div id="AddLoisir-Button" class="showFormButton">
-                            Ajouter un loisir
+                            </form>
                         </div>
+                    </section>
+                <?php } ?>
 
-                        <form action="<?php echo esc_url(home_url('profile')) ?>" class="formSlideEffect hidden" method="post" id="formAddLoisir">
-
-                            <div class="row">
-                                <!-- TITLE SECTION-->
-                                <div class="input-area input-area-addLoisir">
-                                    <label for="title-addLoisir">Titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="title-addLoisir" id="title-addLoisir" placeholder="Ajoutez un titre">
-                                </div>
-
-                                <div class="dividerUser"></div>
-
-                                <!-- SUBTITLE SECTION-->
-                                <div class="input-area input-area-addLoisir">
-                                    <label for="subtitle-addLoisir">Sous-titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="subtitle-addLoisir" id="subtitle-addLoisir" placeholder="Ajoutez un sous-titre (optionnel)">
-                                </div>
-
-                            </div>
-
-
-                            <div class="submitButtonAdd submitButtonAddLoisir">
-                                <input class="btn-submit-addLoisir" type="submit" name="submitted-addLoisir" value="Sauvegarder">
-                            </div>
-                        </form>
-                    </div>
-                </section>
-
-                <section class="divider">
-                    <div class="dividerHorizontale"></div>
-                </section>
-
-                <!--  REWARDS -->
-                <h3 class="titleCvSection">Mes récompenses :</h3>
-                <section id="MyReward">
-
-                    <!--LISTING DES REWARDS-->
-                    <div class="listingReward listing">
-                        <?php foreach ($userCvRewards as $reward) { ?>
-                            <div class="singleContent singleReward" data-type="reward" data-id="<?php echo $reward->id; ?>">
-                                <div class="titleContent titleReward">
-                                    <?php echo $reward->title; ?>
-                                </div>
-                                <div class="dateContent dateReward">
-                                    <?php echo $reward->date; ?>
-                                </div>
-                                <?php if (!empty($reward->description) && $reward->description != '') { ?>
-                                    <div class="descContent descReward">
-                                        <?php echo $reward->description; ?>
-                                    </div>
-                                <?php }; ?>
-                                <div class="parametreButton">
-                                    <div class="deleteButton hvr-underline-from-right"><i class="far fa-trash-alt"></i> Supprimer</div>
-                                </div>
-                            </div>
-                        <?php } ?>
-                    </div>
-
-                    <!-- AJOUTER DES REWARDS-->
-                    <div class="addRewardContainer formContainer">
-
-                        <div id="AddReward-Button" class="showFormButton">
-                            Ajouter une récompense
-                        </div>
-
-                        <form action="<?php echo esc_url(home_url('profile')) ?>" class="formSlideEffect hidden" method="post" id="formAddReward">
-
-                            <div class="row">
-                                <!-- TITLE SECTION-->
-                                <div class="input-area input-area-addReward">
-                                    <label for="title-addReward">Titre</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="title-addReward" id="title-addReward" placeholder="Ajoutez un titre">
-                                </div>
-
-                                <div class="dividerUser"></div>
-
-                                <!-- DATE SECTION-->
-                                <div class="input-area input-area-addReward">
-                                    <label for="date-addReward">Date</label>
-                                    <i class="fas fa-arrow-right" style="color: #ffc045"></i>
-                                    <input type="text" name="date-addReward" id="date-addReward" placeholder="Ajoutez une date">
-                                </div>
-
-                            </div>
-
-                            <div class="textArea">
-                                <div class="titleTextArea">Description (optionnel) :</div>
-                                <div class="textContent">
-                                    <textarea name="desc-addReward" id="descReward"></textarea>
-                                </div>
-                            </div>
-
-                            <div class="submitButtonAdd submitButtonaddReward">
-                                <input class="btn-submit-addReward" type="submit" name="submitted-addReward" value="Sauvegarder">
-                            </div>
-                        </form>
-                    </div>
-                </section>
-
-
-                <!-- if user dont have cv -->
             <?php } else { ?>
-                <p class="uDontHaveCv">Vous n'avez toujours pas de CV ? Créez en un dès maintenant !</p>
-                <form id="formCreateCV" action="<?php echo esc_url(home_url('profile#myCV'))?>" method="post">
+                <p class="uDontHaveCv">Vous n'avez pas encore de CV ? Créez-en un dès maintenant !</p>
+                <form id="formCreateCV" action="<?php echo esc_url(home_url('profile/') . '#myCV'); ?>" method="post">
+                    <?php wp_nonce_field('sably_profile', '_sably_nonce', false); ?>
                     <input type="submit" id="submit_create_CV" name="submit_create_CV" value="Créer mon CV">
                 </form>
             <?php } ?>
@@ -951,6 +356,44 @@ get_header();
     </div>
 </div>
 
+<?php if ($userCV) { ?>
+  <div class="modal micromodal-slide" id="modal-delete" aria-hidden="true">
+    <div class="modal__overlay" tabindex="-1" data-micromodal-close>
+      <div class="modal__container" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+        <header class="modal__header">
+          <h2 class="modal__title" id="modal-delete-title">Supprimer cet élément ?</h2>
+          <button class="modal__close" aria-label="Fermer" data-micromodal-close></button>
+        </header>
+        <main class="modal__content">
+          <form action="<?php echo esc_url(home_url('profile/')); ?>" method="post">
+            <?php wp_nonce_field('sably_profile', '_sably_nonce', false); ?>
+            <input id="deleteDataInCv1" type="hidden" name="delete-id" value="">
+            <input id="deleteDataInCv2" type="hidden" name="delete-type" value="">
+            <input class="boutonsupprimer" type="submit" name="delete-data-cv" value="Supprimer">
+          </form>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal micromodal-slide" id="modal-deleteCv" aria-hidden="true">
+    <div class="modal__overlay" tabindex="-1" data-micromodal-close>
+      <div class="modal__container" role="dialog" aria-modal="true" aria-labelledby="modal-deleteCv-title">
+        <header class="modal__header">
+          <h2 class="modal__title" id="modal-deleteCv-title">Supprimer votre CV ?</h2>
+          <button class="modal__close" aria-label="Fermer" data-micromodal-close></button>
+        </header>
+        <main class="modal__content">
+          <p>Les recruteurs ne pourront plus le consulter.</p>
+          <form method="post" action="<?php echo esc_url(home_url('profile/')); ?>" id="formDeleteCV">
+            <?php wp_nonce_field('sably_profile', '_sably_nonce', false); ?>
+            <input class="boutonsupprimer" type="submit" name="delete-cv" value="Supprimer">
+          </form>
+        </main>
+      </div>
+    </div>
+  </div>
+<?php } ?>
 
 <?php
 get_footer();

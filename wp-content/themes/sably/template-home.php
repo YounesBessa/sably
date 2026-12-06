@@ -8,7 +8,7 @@ get_header();
 <section id="intro" class="middle">
     <div class="boite">
         <div class="petite-boite">
-            <h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words='["bienvenue sur Sably !", "CV-thèque en ligne ", "100% gratuit "]'></span>|</h1>
+            <h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words="<?php echo sably_typewriter_words(['Bienvenue sur Sably !', 'La CV-thèque en ligne', '100 % gratuit']); ?>"></span>|</h1>
         </div>
         <div class="logo-play">
             <a href="https://www.youtube.com/watch?v=35WJCcbp6a0"><i class="fas fa-play" style="color: #000;"></i></a>
@@ -18,29 +18,29 @@ get_header();
 </section>
 <div class="wrap-sheet">
     <div id="sheet" class="sheet">
-        <div class="logo-seul"><img src="<?php echo get_template_directory_uri() ?>/assets/img/pelican_seul.png"></div>
+        <div class="logo-seul"><img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/pelican_seul.png'); ?>" alt=""></div>
         <section id="home" class="tab tab-1">
             <h2 class="titleSection">accueil</h2>
             <div class="blocHome textHome1">
                 <div class="boxHome imageHome">
-                    <img src="<?php echo get_template_directory_uri() ?>/assets/img/svg/sub.svg" alt="image CV">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/svg/sub.svg'); ?>" alt="image CV">
                 </div>
                 <div class="boxHome descriptionHome1">
-                    <p>Vous êtes recruteur ? 💼 <br> Nous mettons à votre disposition un catalogue de candidats dévoués et prêts à travailler. <br> Selectionnez les profils qui correspondent à vos attentes.🎯 <br><br><br>Vous recherchez un emploi ? 👔<br>Alors, n'attendez plus ! <br>Inscrivez-vous et créez, importez ou modifiez votre CV. 📝</h1>
+                    <p>Vous êtes recruteur ? 💼 <br> Nous mettons à votre disposition un catalogue de candidats dévoués et prêts à travailler. <br> Sélectionnez les profils qui correspondent à vos attentes.🎯 <br><br><br>Vous recherchez un emploi ? 👔<br>Alors, n'attendez plus ! <br>Inscrivez-vous et créez, importez ou modifiez votre CV. 📝</p>
                 </div>
             </div>
             <div class="blocHome textHome2">
                 <div class="boxHome descriptionHome2">
-                    <p>La plateforme SABLY est recommandée et appréciée pas de nombreux utilisateurs. 👍 <br><br> Les candidats comme les recruteurs approuvent ce site. <br> ⭐⭐⭐⭐⭐
+                    <p>La plateforme SABLY est recommandée et appréciée par de nombreux utilisateurs. 👍 <br><br> Les candidats comme les recruteurs approuvent ce site. <br> ⭐⭐⭐⭐⭐
                     </p>
                 </div>
                 <div class="boxHome imageHome">
-                    <img src="<?php echo get_template_directory_uri() ?>/assets/img/svg/review.svg" alt="image CV">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/svg/review.svg'); ?>" alt="image CV">
                 </div>
             </div>
             <div class="blocHome textHome3">
                 <div class="boxHome imageHome">
-                    <img src="<?php echo get_template_directory_uri() ?>/assets/img/svg/Eiffel_tower.svg" alt="image CV">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/svg/Eiffel_tower.svg'); ?>" alt="image CV">
                 </div>
                 <div class="boxHome descriptionHome1">
                     <p>SABLY a été pensé et créé par notre équipe de développeurs et designers français ! 🇫🇷 </p>
@@ -52,7 +52,7 @@ get_header();
             <h2 class="titleSection">à propos de nous</h2>
             <div class="blocHome">
                 <div class="boxHome">
-                    <img src="<?php echo get_template_directory_uri(); ?>/assets/img/selection.svg" alt="">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/selection.svg'); ?>" alt="">
                 </div>
                 <div class="boxHome">
                     <h2 class="souligne">SABLY, QU'EST-CE QUE C'EST ?</h2><br><br>
@@ -68,12 +68,12 @@ get_header();
                 </div>
 
                 <div class="boxHome">
-                    <img src="<?php echo get_template_directory_uri(); ?>/assets/img/contrat.svg" alt="">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/contrat.svg'); ?>" alt="">
                 </div>
             </div>
             <div class="blocHome">
                 <div class="boxHome">
-                    <img src="<?php echo get_template_directory_uri(); ?>/assets/img/recrutement.svg" alt="">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/recrutement.svg'); ?>" alt="">
                 </div>
                 <div class="boxHome">
                     <h2 class="souligne">SIMPLIFICATION DU SUIVI DES CV :</h2><br>
@@ -88,13 +88,13 @@ get_header();
                     </p>
                 </div>
                 <div class="boxHome">
-                    <img src="<?php echo get_template_directory_uri(); ?>/assets/img/contact.svg" alt="">
+                    <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/contact.svg'); ?>" alt="">
                 </div>
             </div>
             <div class="pad">
                 <div class="blocHome">
                     <div class="boxHome">
-                        <img src="<?php echo get_template_directory_uri(); ?>/assets/img/place.svg" alt="">
+                        <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/img/place.svg'); ?>" alt="">
                     </div>
                     <div class="boxHome">
                         <h2 class="souligne">TÉLÉPHONE ET MAIL :</h2><br>

@@ -1,467 +1,239 @@
 <?php
+/**
+ * Validation helpers, CV data access and PDF export.
+ *
+ * @package sably
+ */
 
-function debug($var)
+/** Trims and strips tags from a request value (input cleaning; output is escaped separately). */
+function cleanXSS($notSafe): string
 {
-    echo '<pre style="height:200px;overflow-y: scroll;font-size:.8em;padding: 10px; font-family: Consolas, Monospace; background-color: #000; color: #fff;">';
-    print_r($var);
-    echo '</pre>';
+    return trim(strip_tags(wp_unslash((string) $notSafe)));
 }
 
-function cleanXSS($notSafe)
+/** Raw POST field (unslashed, untrimmed) for passwords, which must not be altered. */
+function sably_post_raw(string $key): string
 {
-    return trim(strip_tags((string) $notSafe));
+    return isset($_POST[$key]) ? (string) wp_unslash($_POST[$key]) : '';
 }
 
-function emptyError($errors,$value,$key){
-  if(empty($value)){
-    $errors[$key] = 'Ce champ ne doit pas être vide.';
-  }
-  return $errors;
-}
-
-function validText($errors,$value,$key,$min,$max){
-  if(!empty($value)) {
-    if(mb_strlen($value) < $min) {
-      $errors[$key] = 'Veuillez renseigner au moins ' .$min . ' caractères';
-    } elseif(mb_strlen($value) > $max) {
-      $errors[$key] =  'Veuillez renseigner moins de ' .$max . ' caractères';
-    }
-  } else {
-    $errors[$key] = 'Veuillez renseigner ce champ';
-  }
-
-  return $errors;
-}
-
-
-function validTextNull($errors,$value,$key,$min,$max){
-    if(mb_strlen($value) > 0 && mb_strlen($value) < $min) {
-      $errors[$key] = 'Veuillez renseigner au moins ' .$min . ' caractères ou ne mettez rien';
-    } elseif(mb_strlen($value) > $max) {
-      $errors[$key] =  'Veuillez renseigner moins de ' .$max . ' caractères';
-    }
-  return $errors;
-}
-
-
-function validMail($errors,$value,$key){
-  if(!empty($value)) {
-    if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
-    $errors[$key] = 'Ce mail n\'est pas valide';
-    }
-
-  }
-  else {
-    $errors[$key] = 'Veuillez renseigner un email';
-  }
-
-  return $errors;
-}
-
-function validPass($errors,$password1,$key1,$password2,$min,$max){
-  if(!empty($password1 && $password2)) {
-    if($password1 == $password2){
-      if(mb_strlen($password1) < $min) {
-        $errors[$key1] = 'Veuillez renseigner au moins' .$min . 'caractères';
-      }
-      elseif(mb_strlen($password1) > $max) {
-        $errors[$key1] =  'Veuillez renseigner moins de ' .$max . 'caractères';
-      }
-    }
-    else {
-      $errors[$key1] = 'Veuilez renseigner le même mot de passe';
-    }
-  }
-  else {
-    $errors[$key1] = 'Veuillez remplir les champs password';
-  }
-
-  return $errors;
-}
-
-function validDate($errors,$value,$key){
-  // PENSER A METTRE max="9999-12-31" comme attribut dans l'input date
-  if(!empty($value)){
-    $now = New DateTime("now");
-    $datelimit = New DateTime("now");
-    $datelimit->sub(new DateInterval('P120Y'));
-    $date = New DateTime($value);
-
-
-    $dateformate = $date->format('m-d-Y');
-    $datexplode = explode('-', $dateformate);
-    $month = $datexplode[0];
-    $day = $datexplode[1];
-    $year = $datexplode[2];
-
-    if (checkdate($month, $day, $year) == true){
-      if ($date < $datelimit == true) {
-        $errors[$key] = 'Maître yoda vous n\'êtes pas...';
-      }
-      if ($date > $now == true) {
-        $errors[$key] = 'Veuillez renseigner une date passée';
-      }
-    // SI checkdate renvoie false
-    }
-    else {
-      $errors[$key] = 'Veuillez renseigner une date valide';
-    }
-  }
-  // SI DATE EST VIDE
-  else {
-    $errors[$key] = 'Veuillez renseigner une date';
-  }
-  return $errors;
-}
-
-
-function validPostal($errors,$value,$key){
-  if(!empty($value)){
-    if(!is_numeric($value) || strlen($value) != 5) {
-      $errors[$key] = 'Veuillez renseigner un code postal à 5 chiffres';
-    }
-  }
-  else {
-    $errors[$key] = 'Veuillez renseigner un code postal';
-  }
-  return $errors;
-}
-
-
-function validPostalNull($errors,$value,$key){
-  if(strlen($value) == 0) {
-    return $errors;
-  }
-  if(!is_numeric($value) || strlen($value) != 5) {
-    $errors[$key] = 'Veuillez renseigner un code postal à 5 chiffres';
-  }
-  return $errors;
-}
-
-
-  function validNumber($errors,$value,$key,$min,$max){
-      if ($value < $min) {
-        $errors[$key] = 'Veuillez renseigner '.$min.' minimum .';
-      }elseif ($value > $max) {
-        $errors[$key] = 'Veuillez renseigner moins de '.$max.' .';
-      }
-    return $errors;
-  }
-
-  function validYear($errors,$value,$key){
-    if(!empty($value)){
-      if(!is_numeric($value) || strlen($value) != 4) {
-        $errors[$key] = 'Veuillez renseigner une date à 4 chiffres';
-      }
-    }
-    else {
-      $errors[$key] = 'Veuillez renseigner une année';
-    }
-    return $errors;
-  }
-
-
-function generateRandomString($length = 10) {
-    $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    $charactersLength = strlen($characters);
-    $randomString = '';
-    for ($i = 0; $i < $length; $i++) {
-        $randomString .= $characters[rand(0, $charactersLength - 1)];
-    }
-    return $randomString;
-}
-
-
-function formatageDate($valueDate)
+/** Cleaned POST field. */
+function sably_post(string $key): string
 {
-  return date('d/m/Y à H:i',strtotime($valueDate));
+    return isset($_POST[$key]) ? cleanXSS($_POST[$key]) : '';
 }
 
-function formatageShortDate($valueDate)
+function validText($errors, $value, $key, $min, $max)
 {
-  return date('d/m/Y',strtotime($valueDate));
-}
-
-
-
-function isLoggedUser()
-{
-  if(!empty($_SESSION['user'])) {
-    if(!empty($_SESSION['user']['id']) && is_numeric($_SESSION['user']['id'])) {
-      if(!empty($_SESSION['user']['pseudo'])) {
-        if(!empty($_SESSION['user']['role'])) {
-          if($_SESSION['user']['role'] == 'user') {
-            if(!empty($_SESSION['user']['ip']) && $_SESSION['user']['ip'] == $_SERVER['REMOTE_ADDR']) {
-              return true;
-            }
-          }
+    if (!empty($value)) {
+        if (mb_strlen($value) < $min) {
+            $errors[$key] = 'Veuillez renseigner au moins ' . $min . ' caractères';
+        } elseif (mb_strlen($value) > $max) {
+            $errors[$key] = 'Veuillez renseigner moins de ' . $max . ' caractères';
         }
-      }
+    } else {
+        $errors[$key] = 'Veuillez renseigner ce champ';
     }
-  }
-  return false;
+    return $errors;
 }
 
-
-function isLoggedAdmin()
+function validMail($errors, $value, $key)
 {
-  {
-    if(!empty($_SESSION['user'])) {
-      if(!empty($_SESSION['user']['id']) && is_numeric($_SESSION['user']['id'])) {
-        if(!empty($_SESSION['user']['pseudo'])) {
-          if(!empty($_SESSION['user']['role'])) {
-            if($_SESSION['user']['role'] == 'admin') {
-              if(!empty($_SESSION['user']['ip']) && $_SESSION['user']['ip'] == $_SERVER['REMOTE_ADDR']) {
-                return true;
-              }
-            }
-          }
+    if (!empty($value)) {
+        if (!is_email($value)) {
+            $errors[$key] = 'Cette adresse e-mail n\'est pas valide';
         }
-      }
+    } else {
+        $errors[$key] = 'Veuillez renseigner un e-mail';
     }
-    return false;
-  }
-
+    return $errors;
 }
 
-
-
-function monthIntegerToString(int $month){
-
-  switch ($month) {
-    case 0:
-        break;
-    case 1:
-        $month = 'Janvier';
-        break;
-    case 2:
-        $month = 'Février';
-        break;
-    case 3:
-        $month = 'Mars';
-        break;
-    case 4:
-        $month = 'Avril';
-        break;
-    case 5:
-        $month = 'Mai';
-        break;
-    case 6:
-        $month = 'Juin';
-        break;
-    case 7:
-        $month = 'Juillet';
-        break;
-    case 8:
-        $month = 'Août';
-        break;
-    case 9:
-        $month = 'Septembre';
-        break;
-    case 10:
-        $month = 'Octobre';
-        break;
-    case 11:
-        $month = 'Novembre';
-        break;
-    case 12:
-        $month = 'Décembre';
-        break;
-  }
-  return $month;
-
-
+function validPass($errors, $password1, $key1, $password2, $min, $max)
+{
+    if ($password1 !== '' && $password2 !== '') {
+        if ($password1 === $password2) {
+            if (mb_strlen($password1) < $min) {
+                $errors[$key1] = 'Veuillez renseigner au moins ' . $min . ' caractères';
+            } elseif (mb_strlen($password1) > $max) {
+                $errors[$key1] = 'Veuillez renseigner moins de ' . $max . ' caractères';
+            }
+        } else {
+            $errors[$key1] = 'Les deux mots de passe ne sont pas identiques';
+        }
+    } else {
+        $errors[$key1] = 'Veuillez remplir les deux champs mot de passe';
+    }
+    return $errors;
 }
 
+function formatageDate($valueDate): string
+{
+    return date('d/m/Y à H:i', strtotime((string) $valueDate));
+}
+
+/** data-words attribute value for the typing animation (escaped). */
+function sably_typewriter_words(array $words): string
+{
+    return esc_attr(wp_json_encode(array_values($words)));
+}
+
+/** First name, or login if no first name, of a user. */
+function sably_display_first_name(WP_User $user): string
+{
+    return $user->first_name !== '' ? $user->first_name : $user->user_login;
+}
+
+/** Meta value of a candidate profile field, '' if empty or the old "default" placeholder. */
+function sably_user_field(WP_User $user, string $key): string
+{
+    $value = (string) get_user_meta($user->ID, $key, true);
+    return $value === 'default' ? '' : $value;
+}
+
+/** Active CV row of a user, or null. */
+function sably_get_user_cv(int $userId): ?object
+{
+    global $wpdb;
+    $table = sably_table('cv');
+    return $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id_user = %d AND status = 1 LIMIT 1", $userId));
+}
+
+/** Active CV row by its id, or null. */
+function sably_get_cv(int $cvId): ?object
+{
+    global $wpdb;
+    $table = sably_table('cv');
+    return $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %d AND status = 1", $cvId));
+}
+
+/** Active entries of every CV section: ['experience' => [...], 'formation' => [...], ...]. */
+function sably_get_cv_sections(int $cvId): array
+{
+    global $wpdb;
+    $sections = [];
+    foreach (sably_cv_sections() as $name) {
+        $table = sably_table($name);
+        $sections[$name] = $wpdb->get_results($wpdb->prepare("SELECT * FROM $table WHERE id_cv = %d AND status = 1 ORDER BY id", $cvId));
+    }
+    return $sections;
+}
+
+/** All active CVs with their owner, newest first. */
+function sably_get_active_cvs(): array
+{
+    global $wpdb;
+    $cv = sably_table('cv');
+    return $wpdb->get_results(
+        "SELECT cv.id, cv.id_user, cv.created_at,
+                u.user_login,
+                fn.meta_value AS first_name,
+                ln.meta_value AS last_name,
+                (SELECT e.title FROM " . sably_table('experience') . " e WHERE e.id_cv = cv.id AND e.status = 1 ORDER BY e.id LIMIT 1) AS headline
+           FROM $cv cv
+           JOIN {$wpdb->users} u ON u.ID = cv.id_user
+           LEFT JOIN {$wpdb->usermeta} fn ON fn.user_id = cv.id_user AND fn.meta_key = 'first_name'
+           LEFT JOIN {$wpdb->usermeta} ln ON ln.user_id = cv.id_user AND ln.meta_key = 'last_name'
+          WHERE cv.status = 1
+          ORDER BY cv.created_at DESC, cv.id DESC"
+    );
+}
+
+/** "Firstname Lastname" of a user, or the login if both are empty. */
+function sably_full_name($firstName, $lastName, $login): string
+{
+    $name = trim(ucfirst((string) $firstName) . ' ' . mb_strtoupper((string) $lastName));
+    return $name !== '' ? $name : (string) $login;
+}
+
+/** Converts UTF-8 text for the FPDF core fonts (Windows-1252). */
+function sably_pdf_text($text): string
+{
+    $converted = @iconv('UTF-8', 'windows-1252//TRANSLIT', (string) $text);
+    return $converted === false ? '' : $converted;
+}
 
 /**
- * Insert des valeurs dans la table d'une base de donnée.
- *
- * @param PDO $pdo
- * @param string $table
- * @param array<string> $columns
- * @param array<string> $values
- * @return null
+ * Outputs a CV as PDF. $type: 'D' = download, 'I' = inline preview.
  */
-function insert($pdo, $table, $columns, $values)
+function createCv(string $type, WP_User $cvUser, array $sections): void
 {
-    if (!is_array($columns) || !is_array($values)) return;
+    $pdf = new Sably_CV_PDF();
+    $name = sably_full_name($cvUser->first_name, $cvUser->last_name, $cvUser->user_login);
+    $pdf->SetTitle(sably_pdf_text('CV de ' . $name));
+    $pdf->SetAuthor(sably_pdf_text($name));
+    $pdf->AddPage();
 
-    $bindValues = [];
-    for ($i = 0; $i < count($values); $i++) {
-        $bindValues[] = ':value' . $i;
+    $pdf->titleContent($name);
+    $pdf->descriptionContent('Email : ' . $cvUser->user_email);
+    foreach (['age' => 'Âge', 'adresse' => 'Adresse', 'telephone' => 'Téléphone'] as $key => $label) {
+        $value = sably_user_field($cvUser, $key);
+        if ($value !== '') {
+            $pdf->descriptionContent($label . ' : ' . $value);
+        }
     }
 
-    $strBindValues = implode(', ', $bindValues);
-    $strColumns = implode(', ', $columns);
-
-    $sql = 'INSERT INTO ' . $table . ' (' . $strColumns . ') VALUES (' . $strBindValues . ')';
-    $query = $pdo->prepare($sql);
-    for ($i = 0; $i < count($values); $i++) {
-        $query->bindValue(':value' . $i, $values[$i]);
-    }
-    $query->execute();
-}
-
-function showJson($data)
-{
-  header("Content-type: application/json");
-  $json = json_encode($data, JSON_PRETTY_PRINT);
-  if($json) {
-    die($json);
-  } else {
-    die('error in json encoding');
-  }
-}
-
-
-
-///// HEXA TO IP //////
-
-
-function splite($iphexa){
-
-  $ip_split = str_split($iphexa,2);
-  return $ip_split;
-}
-
-
-function convertToByte($value,$tableau_conv){
-  $unite_hex = $value[1];
-  $dizaine_hex = $value[0];
-  $unite = $tableau_conv[$unite_hex][0];
-  $dizaine = $tableau_conv[$dizaine_hex][0];
-  $total = $dizaine * 16 + $unite;
-  return $total;
-}
-
-function hexatoIp($tableau_conv,$broke_ip)
-{
-
-  $array = array();
-  for ($i = 0; $i < count($broke_ip); $i++)
-  {
-    $value = $broke_ip[$i];
-    $ip = convertToByte($value,$tableau_conv);
-    $array[] = $ip;
-
-    if($i < 3)
-    {
-      $array[$i] .= '.';
+    $titles = [
+        'experience' => 'Expériences',
+        'formation'  => 'Formation',
+        'skill'      => 'Compétences',
+        'loisir'     => 'Loisirs',
+        'reward'     => 'Récompenses',
+    ];
+    foreach ($titles as $key => $title) {
+        if (empty($sections[$key])) {
+            continue;
+        }
+        $pdf->TitreSection($title);
+        foreach ($sections[$key] as $row) {
+            $pdf->titleContent('- ' . $row->title);
+            if (!empty($row->subtitle)) {
+                $pdf->subtitleContent($row->subtitle);
+            }
+            if (!empty($row->date)) {
+                $pdf->subtitleContent($row->date);
+            }
+            if (!empty($row->description)) {
+                $pdf->descriptionContent($row->description);
+            }
+        }
     }
 
-
-  }
-  $ip = implode($array);
-  return $ip;
+    $file = sanitize_file_name('cv-' . $name . '.pdf');
+    $pdf->Output($type, $file);
+    exit;
 }
 
-function createCv($type, $current_user, $userCvExperiences, $userCvFormations, $userCvSkills, $userCvLoisirs, $userCvRewards)
+class Sably_CV_PDF extends FPDF
 {
-
-  class PDF extends FPDF
-  {
-
     function TitreSection($text)
     {
-      $text = iconv('UTF-8', 'windows-1252', $text);
-      // Arial 12
-      $this->SetFont('Arial','B',20);
-      $this->SetFillColor(255,255,255);
-      // Titre
-      $this->Cell(0,6,$text,0,1,'L',true);
-      // Saut de ligne
-      $this->Ln(4);
+        $this->Ln(2);
+        $this->SetFont('Arial', 'B', 18);
+        $this->SetTextColor(41, 128, 185);
+        $this->Cell(0, 8, sably_pdf_text($text), 'B', 1, 'L');
+        $this->SetTextColor(0, 0, 0);
+        $this->Ln(4);
     }
 
     function titleContent($txt)
     {
-      $txt = iconv('UTF-8', 'windows-1252', $txt);
-      $this->SetFont('Arial','B',14);
-      $this->MultiCell(0,5,$txt);
-      $this->Ln();
+        $this->SetFont('Arial', 'B', 13);
+        $this->MultiCell(0, 6, sably_pdf_text($txt));
+        $this->Ln(1);
     }
 
     function subtitleContent($txt)
     {
-      $txt = iconv('UTF-8', 'windows-1252', $txt);
-      // Times 12
-      $this->SetFont('Arial','I',12);
-      // Sortie du texte justifié
-      $this->MultiCell(0,5,$txt);
-      // Saut de ligne
-      $this->Ln();
+        $this->SetFont('Arial', 'I', 11);
+        $this->MultiCell(0, 5, sably_pdf_text($txt));
+        $this->Ln(1);
     }
 
     function descriptionContent($txt)
     {
-      $txt = iconv('UTF-8', 'windows-1252', $txt);
-      $this->SetFont('Arial','',12);
-      $this->MultiCell(0,5,$txt);
-      $this->Ln();
+        $this->SetFont('Arial', '', 11);
+        $this->MultiCell(0, 5, sably_pdf_text($txt));
+        $this->Ln(2);
     }
-  }
-
-    $pdf = new PDF();
-    $pdf->setTitle('CV de ' . $current_user->display_name);
-    $pdf->setAuthor($current_user->display_name);
-    $pdf->AddPage();
-    $pdf->SetFont('Arial','B',16);
-    //Impression information Principale
-    $pdf->titleContent(mb_strtoupper($current_user->last_name) . ' ' . ucfirst($current_user->first_name));
-    $pdf->descriptionContent('Email : ' . $current_user->user_email);
-    if(!empty($current_user->age)){
-    $pdf->descriptionContent('Age : ' . $current_user->age);
-    }
-    if(!empty($current_user->adresse)){
-      $pdf->descriptionContent('Adresse : ' . $current_user->adresse);
-    }
-    if(!empty($current_user->telephone)){
-      $pdf->descriptionContent('Téléphone : ' . $current_user->telephone);
-    }
-    //Impression Formations
-    $pdf->TitreSection('Experience');
-    foreach($userCvExperiences as $experience){
-      $pdf->titleContent('- '.$experience->title);
-      $pdf->subtitleContent($experience->subtitle);
-      $pdf->descriptionContent($experience->description);
-    }
-    //Impression Formations
-    $pdf->TitreSection('Formation');
-    foreach($userCvFormations as $formation){
-      $pdf->titleContent('- '.$formation->title);
-      $pdf->subtitleContent($formation->subtitle);
-      $pdf->descriptionContent($formation->description);
-    }
-    //Impression skill
-    $pdf->TitreSection('Compétences');
-    foreach($userCvSkills as $skill){
-      $pdf->titleContent('- '.$skill->title);
-      if(!empty($skill->subtitle)){
-        $pdf->subtitleContent($skill->subtitle);
-      }
-      if(!empty($skill->description)){
-        $pdf->subtitleContent($skill->description);
-      }
-    }
-    //Impression loisir
-    $pdf->TitreSection('Loisir');
-    foreach($userCvLoisirs as $loisir){
-      $pdf->titleContent('- '.$loisir->title);
-      if(!empty($loisir->subtitle)){
-        $pdf->subtitleContent($loisir->subtitle);
-      }
-    }
-    //Impression reward
-    $pdf->TitreSection('Récompense');
-    foreach($userCvRewards as $reward){
-      $pdf->titleContent('- '.$reward->title);
-      $pdf->subtitleContent($reward->date);
-      if(!empty($reward->description)){
-        $pdf->subtitleContent($reward->description);
-      }
-    }
-    $pdf->Output($type);
-
-};
-
+}

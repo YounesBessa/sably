@@ -10,7 +10,7 @@
 
 if (!defined('_S_VERSION')) {
 	// Replace the version number of the theme on each release.
-	define('_S_VERSION', '1.0.0');
+	define('_S_VERSION', '1.1.0');
 }
 
 if (!function_exists('sably_setup')) :
@@ -82,8 +82,9 @@ function sably_scripts()
 	wp_deregister_script('jquery');
 	wp_enqueue_script('jquery', get_template_directory_uri() . '/assets/js/jquery-3.8.0.min.js', array(), null, true);
 
-	//font awesome
-	wp_enqueue_script('fontAwesome-js', 'https://kit.fontawesome.com/ceee3d5b7f.js', array(), null, true);
+	//Fonts: Dosis (Google Fonts) and Font Awesome 5 Free icons
+	wp_enqueue_style('sably-fonts', 'https://fonts.googleapis.com/css2?family=Dosis:wght@400;500;600;700&display=swap', array(), null);
+	wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css', array(), null);
 
 	//Magnific popup
 	wp_enqueue_script('magnific-popup-js', get_template_directory_uri() . '/assets/js/jquery.magnific-popup.js', array(), null, true);
@@ -100,6 +101,7 @@ function sably_scripts()
 
 	wp_enqueue_style('sably-style-2', get_template_directory_uri() . '/assets/css/style.css', array(), '');
 	wp_enqueue_style('sably-style', get_stylesheet_uri(), array(), _S_VERSION);
+	wp_enqueue_style('sably-polish', get_template_directory_uri() . '/assets/css/polish.css', array('sably-style'), _S_VERSION);
 }
 add_action('wp_enqueue_scripts', 'sably_scripts');
 
@@ -108,59 +110,83 @@ add_action('wp_enqueue_scripts', 'sably_scripts');
 
 //// CUSTOM ADMIN ////
 
-
 /**
- * Register a custom menu page.
+ * "Contact" admin page listing the messages sent with the contact form.
  */
-function wpdocs_register_my_custom_menu_page()
+function sably_register_contact_page()
 {
-	add_menu_page(
-		__('Custom Menu Title', 'textdomain'),
-		'Contact',
-		'manage_options',
-		'custompage',
-		'my_custom_menu_page',
-		'images/marker.png',
-		6
-	);
+	add_menu_page('Messages de contact', 'Contact', 'manage_options', 'sably-contact', 'sably_contact_page', 'dashicons-email', 6);
 }
-add_action('admin_menu', 'wpdocs_register_my_custom_menu_page');
+add_action('admin_menu', 'sably_register_contact_page');
 
-/**
- * Display a custom menu page
- */
-function my_custom_menu_page()
+function sably_contact_page()
 {
-	esc_html_e('Admin Page Test', 'textdomain');
-	$email = 'contact@example.com';
+	if (!current_user_can('manage_options')) {
+		return;
+	}
 	global $wpdb;
-	$wpdb_prefix = $wpdb->prefix;
-	$wpdb_tablename = $wpdb_prefix . 'contact';
-	$sql = "SELECT * FROM $wpdb_tablename";
-	$users = $wpdb->get_results($sql);
-?>
-	<table class="tablemain">
+	$table    = sably_table('contact');
+	$messages = $wpdb->get_results("SELECT * FROM $table ORDER BY id DESC");
+	?>
+	<div class="wrap">
+		<h1>Messages de contact</h1>
+		<?php if (empty($messages)) : ?>
+			<p>Aucun message pour le moment.</p>
+		<?php else : ?>
+			<table class="widefat striped">
 				<thead>
-					<tr>
-						<th class="cellulemain">Nom</th>
-						<th class="cellulemain">Prénom</th>
-						<th class="cellulemain">Email</th>
-						<th class="cellulemain">Sujet</th>
-						<th class="cellulemain">Message</th>
-					</tr>
+					<tr><th>Date</th><th>Nom</th><th>Prénom</th><th>E-mail</th><th>Sujet</th><th>Message</th></tr>
 				</thead>
-
-		<tbody>
-				<?php foreach ($users as $user) { ?>
-			<tr>
-				<td class="cellulemain"><?= $user->lastname ?></td>
-				<td class="cellulemain"><?= $user->firstname ?></td>
-				<td class="cellulemain"><?= $user->email ?></td>
-				<td class="cellulemain"><?= $user->subject ?></td>
-				<td class="cellulemain"><?= $user->message ?></td>
-			</tr>
-		</tbody><?php }
-		?>
+				<tbody>
+					<?php foreach ($messages as $m) : ?>
+						<tr>
+							<td><?php echo esc_html(formatageDate($m->created_at)); ?></td>
+							<td><?php echo esc_html($m->lastname); ?></td>
+							<td><?php echo esc_html($m->firstname); ?></td>
+							<td><a href="<?php echo esc_url('mailto:' . $m->email); ?>"><?php echo esc_html($m->email); ?></a></td>
+							<td><?php echo esc_html($m->subject); ?></td>
+							<td><?php echo nl2br(esc_html($m->message)); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
 			</table>
-		<?php
+		<?php endif; ?>
+	</div>
+	<?php
 }
+
+/**
+ * Redirects to a theme page and stops.
+ */
+function sably_redirect(string $slug, array $args = []): void
+{
+	wp_safe_redirect(add_query_arg($args, home_url($slug . '/')));
+	exit;
+}
+
+/**
+ * Page access: $role 'client' (candidates and admins) or 'recruiter' (recruiters and admins).
+ */
+function sably_require_role(string $role): WP_User
+{
+	if (!is_user_logged_in()) {
+		sably_redirect('login');
+	}
+	$user  = wp_get_current_user();
+	$roles = (array) $user->roles;
+	if (!in_array($role, $roles, true) && !in_array('administrator', $roles, true)) {
+		sably_redirect('forbidden');
+	}
+	return $user;
+}
+
+/** Home URL of the logged-in user's area (profile or recruiter list). */
+function sably_user_home(WP_User $user): string
+{
+	return in_array('recruiter', (array) $user->roles, true) ? 'recruiter' : 'profile';
+}
+
+/** Candidates and recruiters never see the WordPress toolbar on the site. */
+add_filter('show_admin_bar', function ($show) {
+	return $show && current_user_can('edit_posts');
+});
