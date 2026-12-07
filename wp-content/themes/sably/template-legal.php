@@ -13,9 +13,9 @@ get_header();
       <p>En vertu de l'article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, il est précisé aux utilisateurs du site <a href="http://www.sably.fr/">www.sably.fr</a> l'identité des différents intervenants dans le cadre de sa réalisation et de son suivi :</p>
       <p><strong>Propriétaire</strong> : SABLY – – 24, place Saint-Marc,76000 Rouen<br />
         <strong>Créateur</strong> : <a href="http://www.sably.fr/">SABLY</a><br />
-        <strong>Responsable publication</strong> : Basile MARTIN – contact@example.com<br />
+        <strong>Responsable publication</strong> : Basile MARTIN<br />
         Le responsable publication est une personne physique ou une personne morale.<br />
-        <strong>Webmaster</strong> : Lucas BELLIER – contact@example.com<br />
+        <strong>Webmaster</strong> : Lucas BELLIER<br />
         <strong>Hébergeur</strong> : OVH – 19 Place Françoise Dorin, 75017 Paris<br />
         Crédits : Safia MEDJAHED
         Amirouche KAIS
