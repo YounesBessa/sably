@@ -16,36 +16,33 @@
  *
  * @package sably
  */
-
-function sably_configure_smtp($mailer): void
-{
-    if (!defined('SABLY_SMTP_HOST')) {
-        return;
-    }
-    $mailer->isSMTP();
-    $mailer->Host       = SABLY_SMTP_HOST;
-    $mailer->Port       = defined('SABLY_SMTP_PORT') ? (int) SABLY_SMTP_PORT : 465;
-    $mailer->SMTPSecure = defined('SABLY_SMTP_SECURE') ? SABLY_SMTP_SECURE : 'ssl';
-    if (defined('SABLY_SMTP_USER')) {
-        $mailer->SMTPAuth = true;
-        $mailer->Username = SABLY_SMTP_USER;
-        $mailer->Password = defined('SABLY_SMTP_PASS') ? SABLY_SMTP_PASS : '';
-        $mailer->setFrom(SABLY_SMTP_USER, 'Sably', false);
-    }
+function sably_configure_smtp( $mailer ): void {
+	if ( ! defined( 'SABLY_SMTP_HOST' ) ) {
+		return;
+	}
+	$mailer->isSMTP();
+	$mailer->Host       = SABLY_SMTP_HOST;
+	$mailer->Port       = defined( 'SABLY_SMTP_PORT' ) ? (int) SABLY_SMTP_PORT : 465;
+	$mailer->SMTPSecure = defined( 'SABLY_SMTP_SECURE' ) ? SABLY_SMTP_SECURE : 'ssl';
+	if ( defined( 'SABLY_SMTP_USER' ) ) {
+		$mailer->SMTPAuth = true;
+		$mailer->Username = SABLY_SMTP_USER;
+		$mailer->Password = defined( 'SABLY_SMTP_PASS' ) ? SABLY_SMTP_PASS : '';
+		$mailer->setFrom( SABLY_SMTP_USER, 'Sably', false );
+	}
 }
-add_action('phpmailer_init', 'sably_configure_smtp');
+add_action( 'phpmailer_init', 'sably_configure_smtp' );
 
 /**
  * Sends an HTML e-mail. Returns false (and logs the error) instead of printing it.
  */
-function sably_mail(string $to, string $subject, string $html): bool
-{
-    if (defined('WP_DEBUG') && WP_DEBUG) {
-        error_log("[sably mail] to=$to subject=$subject\n" . $html);
-    }
-    $sent = wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
-    if (!$sent) {
-        error_log("[sably mail] could not send \"$subject\" to $to");
-    }
-    return $sent;
+function sably_mail( string $to, string $subject, string $html ): bool {
+	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+		error_log( "[sably mail] to=$to subject=$subject\n" . $html );
+	}
+	$sent = wp_mail( $to, $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
+	if ( ! $sent ) {
+		error_log( "[sably mail] could not send \"$subject\" to $to" );
+	}
+	return $sent;
 }
