@@ -21,7 +21,7 @@ An online CV library built as a WordPress theme: candidates write their CV secti
 
 ## Tech stack
 
-**PHP 8.4 · WordPress 7.1 (custom theme based on _s) · MariaDB 11.8 · jQuery · FPDF · Docker**
+**PHP 8.4 · WordPress 7.1 (custom theme based on _s) · MariaDB 12.3 · jQuery · FPDF · Docker**
 
 ## Run it locally
 
@@ -43,7 +43,7 @@ Open http://localhost:4290. Demo accounts (password `demo-password`): candidate 
 <details><summary>Project structure</summary>
 
 ```
-compose.yaml                  local stack: WordPress (php8.4-apache), MariaDB 11.8, WP-CLI
+compose.yaml                  local stack: WordPress (php8.4-apache), MariaDB 12.3, WP-CLI
 tools/setup.sh                install WordPress, activate the theme, seed
 tools/seed.php                demo recruiter and 8 candidates with full CVs
 docs/screenshots/             README images

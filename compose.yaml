@@ -1,10 +1,10 @@
-# Local development stack: WordPress (PHP 8.4) + MariaDB 11.8 + WP-CLI.
+# Local development stack: WordPress (PHP 8.4) + MariaDB 12.3 + WP-CLI.
 # Quick start (see README): docker compose up -d && docker compose run --rm cli /tools/setup.sh
 name: sably
 
 services:
   db:
-    image: mariadb:11.8
+    image: mariadb:12.3
     environment:
       MARIADB_DATABASE: ${DB_NAME:-wordpress}
       MARIADB_USER: ${DB_USER:-wordpress}
