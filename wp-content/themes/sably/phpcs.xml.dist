@@ -48,7 +48,42 @@
 	#############################################################################
 	-->
 
-	<rule ref="WordPress"/>
+	<rule ref="WordPress">
+		<!-- The theme names its variables in camelCase ($userCV, $formErrors...) consistently, and the
+			 FPDF API it extends is camelCase too; renaming every variable would only add churn. -->
+		<exclude name="WordPress.NamingConventions.ValidVariableName"/>
+		<!-- CVs, their sections and contact messages live in the theme's own tables, which have no
+			 WordPress API; the data is per user and changes on every save, so object caching would
+			 only add invalidation bugs. Queries still go through $wpdb->prepare(). -->
+		<exclude name="WordPress.DB.DirectDatabaseQuery"/>
+	</rule>
+
+	<!-- Page templates and template parts are included by load_template() inside a function, so
+		 their variables are local to that call, not globals that need the theme prefix. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound">
+		<exclude-pattern>/template-*.php</exclude-pattern>
+		<exclude-pattern>/template-parts/*</exclude-pattern>
+		<exclude-pattern>/header.php</exclude-pattern>
+		<exclude-pattern>/footer.php</exclude-pattern>
+		<exclude-pattern>/404.php</exclude-pattern>
+	</rule>
+
+	<!-- Theme helpers that escape, unslash and sanitize (see inc/func.php). -->
+	<rule ref="WordPress.Security.EscapeOutput">
+		<properties>
+			<property name="customEscapingFunctions" type="array" value="sably_typewriter_words"/>
+		</properties>
+	</rule>
+	<rule ref="WordPress.Security.NonceVerification">
+		<properties>
+			<property name="customNonceVerificationFunctions" type="array" value="sably_nonce_ok"/>
+		</properties>
+	</rule>
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<properties>
+			<property name="customUnslashingSanitizingFunctions" type="array" value="sably_clean"/>
+		</properties>
+	</rule>
 
 	<!--
 	#############################################################################
