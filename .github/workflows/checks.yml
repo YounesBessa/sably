@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   theme:
-    name: Theme (PHP lint, audit)
+    name: Theme (PHP lint, coding standards, CSS/JS lint, audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,8 +38,22 @@ jobs:
         run: |
           composer lint:php
           find ../../../tools -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: WordPress Coding Standards
+        run: composer lint:wpcs
       - name: Composer audit
         run: composer audit
+      - name: Use Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: wp-content/themes/sably/package-lock.json
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Lint CSS
+        run: npm run lint:css
+      - name: Lint JavaScript
+        run: npm run lint:js
 
   smoke:
     name: Docker stack (install, seed, pages)
