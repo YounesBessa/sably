@@ -1,9 +1,11 @@
 {
     "extends": [
-        "@wordpress/stylelint-config/scss"
+        "@wordpress/stylelint-config"
     ],
     "ignoreFiles": [
-        "sass/_normalize.scss"
+        "assets/css/magnific-popup.css",
+        "assets/css/micromodal-style.css",
+        "style-rtl.css"
     ],
     "rules": {
         "font-family-no-missing-generic-family-keyword": null,
@@ -11,6 +13,7 @@
         "block-no-empty": null,
         "no-duplicate-selectors": null,
         "font-family-no-duplicate-names": null,
-        "selector-class-pattern": null
+        "selector-class-pattern": null,
+        "selector-id-pattern": null
     }
 }

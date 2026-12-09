@@ -87,7 +87,6 @@ video {
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: 100%;
   font: inherit;
   vertical-align: baseline;
 }
@@ -122,10 +121,10 @@ q {
   quotes: none;
 }
 
-blockquote:before,
-blockquote:after,
-q:before,
-q:after {
+blockquote::before,
+blockquote::after,
+q::before,
+q::after {
   content: "";
   content: none;
 }
@@ -142,7 +141,7 @@ table {
   --jaune: #ffc045;
   --blanc: #fff;
   --noir: #000;
-  --beige: beige;
+  --beige: #f5f5dc;
   --success: #2ecc71;
   --error: #e74c3c;
 }
@@ -161,7 +160,7 @@ table {
 
 .greenName {
   color: var(--vert);
-  font-weight: bold;
+  font-weight: 700;
 }
 
 /* Header */
@@ -178,7 +177,7 @@ header a {
 
 header a:hover {
   text-decoration: underline;
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .header-wrap {
@@ -257,10 +256,12 @@ a.tabButton:hover {
   font-size: 1.7em;
   margin-bottom: 50px;
 }
+
 .petite-boite-contact {
   font-size: 1.7em;
   margin-bottom: 20px;
 }
+
 #intro .logo-play .fas {
   background-color: var(--blanc);
   border-radius: 50%;
@@ -303,16 +304,14 @@ a.tabButton:hover {
 }
 
 /* FORMULAIRE==================CONTACT */
+
 /* form#formLogin, */
 form#formSignin {
   display: -webkit-box;
-  display: -ms-flexbox;
   display: flex;
   -webkit-box-orient: vertical;
-  -webkit-box-direction: normal;
   -ms-flex-direction: column;
   flex-direction: column;
-  -webkit-box-align: center;
   -ms-flex-align: center;
   align-items: center;
   margin-bottom: 40px;
@@ -326,7 +325,7 @@ form#formSignin input {
   height: 50px;
   font-size: 100%;
   border-radius: 80px;
-  border: 1px solid black;
+  border: 1px solid #000;
   box-shadow: 10px 10px rgba(0, 0, 0, 0.25);
   outline: none;
   -webkit-transition: 0.7s;
@@ -337,9 +336,8 @@ form#formSignin input {
 /* form#formLogin textarea, */
 form#formSignin textarea {
   width: 400px;
-  height: 150px;
   border-radius: 10px;
-  border: 1px solid black;
+  border: 1px solid #000;
   margin-bottom: 30px;
   resize: none;
   text-align: center;
@@ -362,10 +360,8 @@ form#formSignin input[type="submit"] {
 
 /* form#formLogin input[type="submit"]:hover, */
 form#formSignin input[type="submit"]:hover {
-  background-color: #fff;
   color: #ffc045;
   border: 1px solid #ffc045;
-  box-shadow: 10px 10px rgba(0, 0, 0, 0.25);
   background-color: var(--blanc);
   position: relative;
   border-radius: 10px;
@@ -383,8 +379,9 @@ form#formSignin input[type="submit"]:hover {
   margin-top: 50px;
   background-color: #1dd1a1;
 }
+
 .table td {
-  border-color: black;
+  border-color: #000;
   border-style: solid;
   border-width: 1px;
   font-family: Arial, sans-serif;
@@ -393,24 +390,26 @@ form#formSignin input[type="submit"]:hover {
   padding: 10px 5px;
   word-break: normal;
 }
+
 .table th {
-  border-color: black;
+  border-color: #000;
   border-style: solid;
   border-width: 1px;
   font-family: Arial, sans-serif;
   font-size: 14px;
-  font-weight: normal;
+  font-weight: 400;
   overflow: hidden;
   padding: 10px 5px;
   word-break: normal;
 }
+
 .table .cellule {
   text-align: center;
   vertical-align: top;
 }
 
 .table td {
-  border-color: black;
+  border-color: #000;
   border-style: solid;
   border-width: 1px;
   font-family: Arial, sans-serif;
@@ -421,12 +420,12 @@ form#formSignin input[type="submit"]:hover {
 }
 
 .table th {
-  border-color: black;
+  border-color: #000;
   border-style: solid;
   border-width: 1px;
   font-family: Arial, sans-serif;
   font-size: 14px;
-  font-weight: normal;
+  font-weight: 400;
   overflow: hidden;
   padding: 10px 5px;
   word-break: normal;
@@ -438,8 +437,8 @@ form#formSignin input[type="submit"]:hover {
 }
 
 .cellule a {
-  font-weight: bold;
-  color: black;
+  font-weight: 700;
+  color: #000;
 }
 
 /* Modale et bouton supprimer */
@@ -466,7 +465,7 @@ form#formSignin input[type="submit"]:hover {
 .boutonsupprimer:hover {
   background-color: #fff;
   color: var(--jaune);
-  font-weight: bold;
+  font-weight: 700;
   cursor: pointer;
   transform: scale(1.05);
 }
@@ -474,6 +473,7 @@ form#formSignin input[type="submit"]:hover {
 /* Legal */
 
 #sheet .legal {
+  /* stylelint-disable-next-line declaration-property-unit-allowed-list -- em on purpose: children inherit the computed height, not the ratio. */
   line-height: 1.5em;
   margin-left: 5px;
 }
@@ -484,14 +484,14 @@ form#formSignin input[type="submit"]:hover {
 
 #sheet .legal h2 {
   font-size: 1.3em;
-  margin: 7px 0px;
+  margin: 7px 0;
   text-align: center;
   text-decoration: underline;
 }
 
 #sheet .legal h3 {
   font-size: 1.3em;
-  margin: 10px 0px;
+  margin: 10px 0;
   text-decoration: underline;
 }
 
@@ -525,11 +525,11 @@ footer {
 
 .rights {
   text-decoration: underline;
-  color: black;
+  color: #000;
 }
 
 .rights:hover {
-  font-weight: bold;
+  font-weight: 700;
 }
 
 /*HOME*/
@@ -562,7 +562,6 @@ footer {
 
 .notfoundsvg {
   width: 45%;
-  display: flex;
   margin: 0;
   padding: 0;
   display: flex;
@@ -626,6 +625,7 @@ section.divider {
 }
 
 .buttonForSignin {
+
   /* margin-top: 20px; */
   display: flex;
   justify-content: center;
@@ -699,6 +699,7 @@ form#formInfoUser label,
 .input-area-signin i {
   margin: 0 3% 0 3%;
 }
+
 form#formInfoUser input[type="submit"],
 form#formlogin input[type="submit"],
 form#formsignin input[type="submit"] {
@@ -719,7 +720,7 @@ form#formsignin input[type="submit"]:hover {
   background-color: #fff;
   color: var(--jaune);
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 700;
   transform: scale(1.05);
 }
 
@@ -739,12 +740,12 @@ form#formsignin input[type="submit"]:hover {
 
 .button-forgot {
   color: var(--jaune);
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .button-signin {
   color: var(--jaune);
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .error-infoUser,
@@ -777,7 +778,7 @@ span.error {
   text-transform: uppercase;
   margin-bottom: 40px;
   text-align: center;
-  font-weight: bold;
+  font-weight: 700;
   text-decoration: underline;
 }
 
@@ -811,7 +812,7 @@ span.error {
 }
 
 .infoCvContent .titleInfo {
-  font-weight: bold;
+  font-weight: 700;
   text-decoration: underline;
 }
 
@@ -838,7 +839,7 @@ span.error {
 }
 
 .detail h1 {
-  font-weight: bold;
+  font-weight: 700;
   text-decoration: underline;
 }
 
@@ -847,7 +848,7 @@ span.error {
 }
 
 .nomcv {
-  font-weight: bold;
+  font-weight: 700;
   font-size: 1.5em;
   margin-top: 15px;
   margin-bottom: 15px;
@@ -879,10 +880,11 @@ div.showFormButton {
 div.showFormButton:hover {
   background-color: #fff;
   color: var(--jaune);
-  font-weight: bold;
+  font-weight: 700;
   cursor: pointer;
   transform: scale(1.05);
 }
+
 form.formSlideEffect .row {
   display: flex;
   justify-content: space-between;
@@ -897,6 +899,7 @@ form.formSlideEffect .row-contact {
   margin-top: 50px;
   margin-bottom: 40px;
 }
+
 .submitButtonContact,
 .submitButtonAdd {
   display: flex;
@@ -910,6 +913,7 @@ form.formSlideEffect i {
 i.animation {
   animation: activeInput 2s ease-in-out infinite;
 }
+
 form.formSlideEffect .input-area {
   margin: 2% 0;
   display: flex;
@@ -956,7 +960,7 @@ form.formSlideEffect input[type="submit"]:hover,
   background-color: #fff;
   color: var(--jaune);
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 700;
   transform: scale(1.05);
 }
 
@@ -980,7 +984,7 @@ form.formSlideEffect .textArea .textContent {
 form.formSlideEffect .textArea textarea {
   resize: none;
   border: 1px solid var(--jaune);
-  box-shadow: rgba(99, 99, 99, 0.2) 0px 2px 8px 0px;
+  box-shadow: rgba(99, 99, 99, 0.2) 0 2px 8px 0;
   width: 90%;
   height: 200px;
   border-radius: 10px;
@@ -1040,7 +1044,7 @@ form.formSlideEffect .textArea textarea:focus {
 
 .infoCvContent .titleInfo {
   text-transform: uppercase;
-  font-weight: bold;
+  font-weight: 700;
   width: 20%;
 }
 
@@ -1051,14 +1055,17 @@ form.formSlideEffect .textArea textarea:focus {
 /*-----------KEY FRAME-----------*/
 
 @keyframes activeInput {
+
   0% {
-    transform: translateX(0px);
+    transform: translateX(0);
   }
+
   50% {
     transform: translateX(-10px);
   }
+
   100% {
-    transform: translateX(0px);
+    transform: translateX(0);
   }
 }
 
@@ -1074,7 +1081,7 @@ form.formSlideEffect .textArea textarea:focus {
   overflow: hidden;
 }
 
-.hvr-underline-from-left:before {
+.hvr-underline-from-left::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1091,9 +1098,9 @@ form.formSlideEffect .textArea textarea:focus {
   transition-timing-function: ease-out;
 }
 
-.hvr-underline-from-left:hover:before,
-.hvr-underline-from-left:focus:before,
-.hvr-underline-from-left:active:before {
+.hvr-underline-from-left:hover::before,
+.hvr-underline-from-left:focus::before,
+.hvr-underline-from-left:active::before {
   right: 0;
 }
 
@@ -1107,7 +1114,8 @@ form.formSlideEffect .textArea textarea:focus {
   position: relative;
   overflow: hidden;
 }
-.hvr-underline-from-right:before {
+
+.hvr-underline-from-right::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1123,9 +1131,10 @@ form.formSlideEffect .textArea textarea:focus {
   -webkit-transition-timing-function: ease-out;
   transition-timing-function: ease-out;
 }
-.hvr-underline-from-right:hover:before,
-.hvr-underline-from-right:focus:before,
-.hvr-underline-from-right:active:before {
+
+.hvr-underline-from-right:hover::before,
+.hvr-underline-from-right:focus::before,
+.hvr-underline-from-right:active::before {
   left: 0;
 }
 
@@ -1139,7 +1148,8 @@ form.formSlideEffect .textArea textarea:focus {
   position: relative;
   overflow: hidden;
 }
-.hvr-underline-from-center:before {
+
+.hvr-underline-from-center::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1155,9 +1165,10 @@ form.formSlideEffect .textArea textarea:focus {
   -webkit-transition-timing-function: ease-out;
   transition-timing-function: ease-out;
 }
-.hvr-underline-from-center:hover:before,
-.hvr-underline-from-center:focus:before,
-.hvr-underline-from-center:active:before {
+
+.hvr-underline-from-center:hover::before,
+.hvr-underline-from-center:focus::before,
+.hvr-underline-from-center:active::before {
   left: 0;
   right: 0;
 }
@@ -1170,8 +1181,9 @@ form.formSlideEffect .textArea textarea:focus {
   margin-top: 50px;
   background-color: #1dd1a1;
 }
+
 .table td {
-  border-color: black;
+  border-color: #000;
   border-style: solid;
   border-width: 1px;
   font-family: Arial, sans-serif;
@@ -1180,17 +1192,19 @@ form.formSlideEffect .textArea textarea:focus {
   padding: 10px 5px;
   word-break: normal;
 }
+
 .table th {
-  border-color: black;
+  border-color: #000;
   border-style: solid;
   border-width: 1px;
   font-family: Arial, sans-serif;
   font-size: 14px;
-  font-weight: normal;
+  font-weight: 400;
   overflow: hidden;
   padding: 10px 5px;
   word-break: normal;
 }
+
 .table .cellule {
   text-align: center;
   vertical-align: top;
@@ -1202,13 +1216,15 @@ form.formSlideEffect .textArea textarea:focus {
 .welcome, .success, .registok{
   font-size: 1.3em;
 }
+
 .subTitleWebSite{
-  font-weight: bold;
+  font-weight: 700;
 }
 
 /* RESPONSIVE============================== */
 
 @media screen and (max-width: 1200px) {
+
   .singleContent {
     display: flex;
     flex-direction: column;
@@ -1218,6 +1234,7 @@ form.formSlideEffect .textArea textarea:focus {
 }
 
 @media screen and (max-width: 1000px) {
+
   #infoUser {
     display: flex;
     flex-direction: column;
@@ -1225,12 +1242,15 @@ form.formSlideEffect .textArea textarea:focus {
     justify-content: space-between;
   }
 }
+
 @media screen and (max-width: 800px) {
+
   .nav_buttons {
     display: flex;
     flex-direction: column;
     align-items: center;
   }
+
   .blocHome {
     display: flex;
     flex-direction: column;
@@ -1239,57 +1259,72 @@ form.formSlideEffect .textArea textarea:focus {
     line-height: 30px;
     font-size: medium;
   }
+
   .input-area-contact {
     font-size: 0.7em;
   }
+
   .petite-boite-contact {
     font-size: 1.5em;
   }
 }
+
 @media screen and (max-width: 790px) {
+
   form#formInfoUser input {
     display: flex;
     justify-content: space-between;
     font-size: 0.5em;
   }
+
   form#formInfoUser label,
   #formlogin label,
   #formsignin label {
     font-size: 10px;
   }
+
   #infoUser {
     display: flex;
     justify-content: space-between;
   }
+
   .fa-arrow-right {
     font-size: 10px;
   }
+
   .showFormButton {
     font-size: 10px;
   }
+
   .row {
     display: flex;
     flex-direction: column;
     align-items: center;
     font-size: 10px;
   }
+
   form.formSlideEffect .textArea .titleTextArea {
     font-size: 1em;
   }
+
   #intro .petite-boite,
   .titleWebSite {
     font-size: 1.5em;
     margin-bottom: 50px;
   }
+
   .titleSection {
     font-size: 2em;
   }
+
   .submitButtonsignin {
     font-size: 10px;
   }
+
   .submitButtonlogin {
     font-size: 10px;
   }
+
   #myCV .titleSection {
     margin-bottom: 15px;
     font-size: 15px;
@@ -1299,17 +1334,22 @@ form.formSlideEffect .textArea textarea:focus {
     text-decoration: none;
     font-size: 1em;
   }
+
   .titleCvSection {
     font-size: 15px;
   }
+
   .error .error-login{
     font-size: 15px;
   }
 }
+
 @media only screen and (max-width: 730px) {
+
   .introuvable {
     font-size: 30px;
   }
+
   .infoCvContent .titleInfo,
   .contentInfo,
   .titleSection {
@@ -1317,46 +1357,61 @@ form.formSlideEffect .textArea textarea:focus {
     font-size: 0.8em;
   }
 }
+
 @media screen and (max-width: 620px) {
+
   .button-login {
     font-size: 10px;
   }
+
   .nav_logo .logoSably img {
     width: 150%;
   }
+
   .petite-boite-contact {
     font-size: 1.3em;
   }
+
   .textArea,
   .submitButtonContact {
     font-size: 13px;
   }
+
   .input-area-contact {
     font-size: .3em;
   }
+
   .error, .error-login{
     font-size: 10px;
   }
 }
+
 @media screen and (max-width: 470px) {
+
   .input-area-infoUser {
     font-size: 12px;
   }
+
   form#formInfoUser label,
   #formlogin label,
   #formsignin label {
     font-size: 8px;
   }
+
   .infosCvUser {
     display: flex;
     flex-direction: column;
+
     /* align-items: center; */
   }
 }
+
 @media screen and (max-width: 465px) {
+
   .titleSection {
     font-size: 1.5em;
   }
+
   /* .fa-arrow-right{
     font-size: 10px;
   } */
@@ -1364,83 +1419,105 @@ form.formSlideEffect .textArea textarea:focus {
     display: flex;
     flex-direction: column;
   }
+
   .infoCvContent .titleInfo,
   .contentInfo,
   .titleSection {
     text-decoration: none;
     font-size: 0.6em;
   }
+
   /* .infoCvContent .titleInfo {
     font-size: 13px;
   } */
 }
+
 @media screen and (max-width: 450px) {
+
   .introuvable {
     font-size: 20px;
   }
+
   .singleContent {
     font-size: 10px;
   }
 }
+
 @media screen and (max-width: 410px) {
+
   .nav_buttons {
     margin: 20px 0 20px 0;
   }
+
   .button-home {
     margin-bottom: 20px;
   }
+
   .button-logout {
     margin-bottom: 20px;
   }
+
   #intro .petite-boite,
   .titleWebSite {
     font-size: 1.3em;
     margin-bottom: 20px;
   }
+
   .showFormButton {
     font-size: 8px;
   }
+
   .petite-boite-contact {
     font-size: 1.1em;
   }
+
   .input-area-contact {
     font-size: .2em;
   }
+
   .textArea,
   .submitButtonContact {
     font-size: 10px;
   }
+
   form#formInfoUser label,
   #formlogin label,
   #formsignin label {
     font-size: 5px;
   }
+
   .contentInfo {
     margin-left: 10px;
   }
 }
 
 @media screen and (max-width: 395px) {
+
   .row {
     font-size: 8px;
   }
 }
 
 @media screen and (max-width: 350px) {
+
   .header-wrap {
     display: flex;
     flex-direction: column;
+
     /* align-items: flex-start; */
   }
+
   .image_off,
   .image_on {
     display: none;
   }
+
   .infoUser {
     display: flex;
     align-items: center;
     flex-direction: column;
   }
+
   .textArea,
   .submitButtonContact {
     font-size: 10px;
@@ -1448,9 +1525,11 @@ form.formSlideEffect .textArea textarea:focus {
 }
 
 @media screen and (max-width: 290px) {
+
   .introuvable {
     font-size: 18px;
   }
+
   .contentInfo {
     margin-left: 20px;
   }

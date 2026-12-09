@@ -17,102 +17,168 @@ body { color: var(--ink); }
 
 /* Header: the old ".header-wrap div { width: 30% }" also squeezed the nav links */
 .nav_buttons div { width: auto; margin: 0 14px; }
+
 .nav_buttons a { font-size: 1.05em; padding: 6px 2px; border-bottom: 2px solid transparent; transition: border-color .2s; }
+
 .nav_buttons a:hover { border-bottom-color: var(--accent); }
+
 .nav_login a { padding: 10px 18px; font-weight: 600; white-space: nowrap; }
+
 .nav_login .button-login--recruiter { background-color: var(--vert); color: #fff; }
 
 /* Sheet */
 #sheet { border-radius: var(--radius); padding: 36px 48px 48px; max-width: 1200px; }
+
 .titleSection { letter-spacing: .02em; }
+
 .subTitleWebSite { opacity: .8; letter-spacing: .05em; }
 
 /* Generic messages and empty states */
 .form-message { margin: 16px auto; padding: 12px 16px; border-radius: 8px; max-width: 640px; text-align: center; line-height: 1.4; }
+
 .form-message--success { background: #e8f8ef; color: #1e7b47; }
+
 .form-message--error { background: #fdecea; color: #a5281b; }
+
 .empty-state { text-align: center; color: var(--muted); margin: 12px 0; line-height: 1.5; }
+
 .empty-state .loginbutton, a.loginbutton { display: inline-block; background: var(--accent); color: var(--ink); padding: 10px 22px; border-radius: 22px; font-weight: 600; text-decoration: none; }
+
 .resend-box { margin-top: 32px; padding-top: 24px; border-top: 1px dashed var(--line); text-align: center; }
+
 .resend-box h3 { font-size: 1.1em; font-weight: 600; margin-bottom: 8px; }
 
 /* Buttons used in the CV areas */
 .parametreButton2, .parametreButton3 { gap: 10px; flex-wrap: wrap; margin: 0 0 24px; }
+
 .parametreButton2 form, .parametreButton3 form { margin: 0; }
+
 .apercuButton, .downloadButton, .deleteButtonCV, .deleteButton, .showFormButton {
   font: inherit; font-weight: 600; cursor: pointer; border-radius: 20px; padding: 8px 18px;
   border: 2px solid var(--accent); background: #fff; color: var(--ink); transition: background .2s, color .2s;
 }
+
 .downloadButton { background: var(--accent); }
+
 .apercuButton:hover, .showFormButton:hover { background: var(--accent); }
+
 .downloadButton:hover { filter: brightness(.95); }
+
 .deleteButtonCV, .deleteButton { border-color: transparent; color: var(--error); }
+
 .deleteButtonCV:hover, .deleteButton:hover { background: #fdecea; }
+
 .deleteButton { padding: 4px 12px; font-size: .9em; }
+
 .showFormButton { display: block; margin: 8px auto 0; border-style: dashed; }
 
 /* Profile: CV sections */
 .titleCvSection { text-decoration: none; text-align: left; margin: 0 0 16px; padding-left: 12px; border-left: 4px solid var(--accent); }
+
 .listing { display: grid; gap: 12px; margin-bottom: 12px; }
+
 .singleContent {
   display: grid; grid-template-columns: 1fr auto; column-gap: 16px; row-gap: 2px;
   margin: 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf6;
 }
+
 .singleContent > div:not(.parametreButton) { grid-column: 1; }
+
 .singleContent .titleContent { font-weight: 700; font-size: 1.05em; }
+
 .singleContent .subtitleContent, .singleContent .dateContent { color: var(--muted); }
+
 .singleContent .descContent { margin-top: 6px; line-height: 1.45; }
+
 .singleContent .parametreButton { grid-column: 2; grid-row: 1 / span 4; width: auto; align-self: start; }
+
 .infosCvUser { max-width: 560px; margin: 8px auto 0; }
+
 .infosCvUser .infoCvContent { display: flex; gap: 16px; width: 100%; margin: 0 0 8px; text-align: left; }
+
 .infosCvUser .infoCvContent .titleInfo { flex: 0 0 120px; width: 120px; text-decoration: none; color: var(--muted); font-weight: 600; text-transform: none; }
+
 .infosCvUser .infoCvContent .contentInfo { flex: 1; width: auto; text-align: left; }
 
 /* Recruiter list */
 .cv-count { color: var(--muted); text-align: center; margin: 0 0 24px; }
+
 .table-scroll { overflow-x: auto; }
+
 .table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+
 .table th, .table td, .table .cellule { border: 0; background: #fff; color: var(--ink); padding: 14px 18px; text-align: left; font-family: inherit; font-size: 1em; }
+
 .table th, .table th.cellule { background: var(--vert); color: #fff; font-weight: 600; text-transform: uppercase; font-size: .85em; letter-spacing: .05em; }
+
 .table tbody tr:nth-child(even) td { background: #f6fbf9; }
+
 .table tbody tr:hover td { background: #e9f8f2; }
+
 .table .cellule-name { font-weight: 700; }
+
 .table-link { font-weight: 600; text-decoration: none; color: #0f8a68; white-space: nowrap; }
+
 .table-link:hover { text-decoration: underline; }
 
 /* Recruiter: single CV */
 .back-link a { color: var(--muted); text-decoration: none; }
+
 .back-link a:hover { color: var(--ink); }
+
 .cv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; margin: 16px 0 28px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+
 .cv-name { font-size: 2em; font-weight: 700; margin-bottom: 4px; }
+
 .cv-headline { font-size: 1.2em; color: #0f8a68; margin-bottom: 12px; }
+
 .cv-contact { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); }
+
 .cv-contact i { color: var(--vert); margin-right: 4px; }
+
 .cv-contact a { color: inherit; }
+
 .cv-header .parametreButton3 { margin: 0; }
+
 .detail { display: grid; gap: 28px; text-align: left; }
+
 .listing, .singleContent { text-align: left; }
+
 .cv-section .titleCvSection { margin-bottom: 14px; }
+
 .cv-entry { margin: 0 0 16px 16px; line-height: 1.45; }
+
 .cv-entry h4 { font-weight: 700; font-size: 1.1em; }
+
 .cv-entry-meta { color: var(--muted); margin-bottom: 4px; }
+
 .cv-tags { list-style: none; padding: 0; margin: 0 0 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+
 .cv-tags li { background: #e9f8f2; border-radius: 16px; padding: 6px 14px; font-weight: 600; }
+
 .cv-tags li span { font-weight: 400; color: var(--muted); }
+
 .cv-tags li span::before { content: "· "; }
 
 /* Home: keep the illustrations in proportion */
 .boxHome img { display: block; max-width: 100%; max-height: 300px; margin: 0 auto; }
+
 .blocHome { margin-top: 48px; }
 
 /* Errors (403/404) */
 .page-content-403, .page-content-404 { text-align: center; }
+
 .forbiddensvg, .notfoundsvg { max-width: 420px; width: 100%; margin: 0 auto 16px; display: block; }
 
 @media screen and (max-width: 800px) {
+
   #sheet { padding: 24px 18px 32px; }
+
   .nav_buttons div { margin: 0 6px; }
+
   .singleContent { grid-template-columns: 1fr; }
+
   .singleContent .parametreButton { grid-column: 1; grid-row: auto; }
+
   .boxHome img { max-height: 200px; }
 }

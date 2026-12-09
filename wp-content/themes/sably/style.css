@@ -9,7 +9,7 @@ Tested up to: 7.1
 Requires PHP: 8.1
 License: GNU General Public License v2 or later
 License URI: LICENSE
-Text Domain: michel
+Text Domain: sably
 Tags: custom-background, custom-logo, custom-menu, featured-images, threaded-comments, translation-ready
 
 */
@@ -103,7 +103,6 @@ video {
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: 100%;
   font: inherit;
   vertical-align: baseline;
 }
@@ -126,7 +125,7 @@ section {
 
 body {
   line-height: 1;
-  font-family: "Dosis", sans-serif;
+  font-family: Dosis, sans-serif;
 }
 
 ol,
@@ -139,10 +138,10 @@ q {
   quotes: none;
 }
 
-blockquote:before,
-blockquote:after,
-q:before,
-q:after {
+blockquote::before,
+blockquote::after,
+q::before,
+q::after {
   content: "";
   content: none;
 }

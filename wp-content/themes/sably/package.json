@@ -19,8 +19,7 @@
   "devDependencies": {
     "@wordpress/scripts": "^37.3.0",
     "dir-archiver": "^4.0.0",
-    "rtlcss": "^4.4.0",
-    "sass": "^1.108.2"
+    "rtlcss": "^4.4.0"
   },
   "overrides": {
     "markdownlint-cli": "^0.50.1",
@@ -41,11 +40,9 @@
     "map": false
   },
   "scripts": {
-    "watch": "sass sass/:./ --source-map --style=expanded --watch",
-    "compile:css": "sass sass/:./ --no-source-map && stylelint '*.css' --fix || true && stylelint '*.css' --fix",
     "compile:rtl": "rtlcss style.css style-rtl.css",
-    "lint:scss": "wp-scripts lint-style 'sass/**/*.scss'",
-    "lint:js": "wp-scripts lint-js 'js/*.js'",
+    "lint:css": "wp-scripts lint-style \"*.css\" \"assets/css/*.css\"",
+    "lint:js": "wp-scripts lint-js assets/js/main.js",
     "bundle": "dir-archiver --src . --dest ../_s.zip --exclude .DS_Store .stylelintrc.json .eslintrc .git .gitattributes .github .gitignore README.md composer.json composer.lock node_modules vendor package-lock.json package.json .travis.yml phpcs.xml.dist sass style.css.map"
   }
 }
