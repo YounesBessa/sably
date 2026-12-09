@@ -1,7 +1,9 @@
 <?php
-/*
-Template Name: Legal
-*/
+/**
+ * Template Name: Legal
+ *
+ * @package sably
+ */
 
 get_header();
 ?>

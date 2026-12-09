@@ -1,11 +1,14 @@
 <?php
-/*
-Template Name: profile
-*/
-$user   = sably_require_role( 'client' );
-$userId = $user->ID;
-$errors = array();
-$notice = '';
+/**
+ * Template Name: profile
+ *
+ * @package sably
+ */
+
+$user       = sably_require_role( 'client' );
+$userId     = $user->ID;
+$formErrors = array();
+$notice     = '';
 
 /**
  * CV sections: table => [heading, add button label, fields].
@@ -60,8 +63,8 @@ $sectionsConfig = array(
 
 $userCV = sably_get_user_cv( $userId );
 
-if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
-	if ( ! wp_verify_nonce( $_POST['_sably_nonce'] ?? '', 'sably_profile' ) ) {
+if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] ) {
+	if ( ! sably_nonce_ok( 'sably_profile' ) ) {
 		wp_die(
 			'La page a expiré, veuillez réessayer.',
 			'Sably',
@@ -83,58 +86,58 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
 			'first_name' => 'firstname-infoUser',
 		) as $field => $key ) {
 			$value = sably_post( $key );
-			if ( $value !== '' && $value !== $user->$field ) {
-				$errors           = validText( $errors, $value, $key, 2, 30 );
+			if ( '' !== $value && $user->$field !== $value ) {
+				$formErrors       = sably_valid_text( $formErrors, $value, $key, 2, 30 );
 				$update[ $field ] = $value;
 			}
 		}
 
 		$newEmail = '';
 		$email    = sably_post( 'email-infoUser' );
-		if ( $email !== '' && $email !== $user->user_email ) {
-			$errors = validMail( $errors, $email, 'email-infoUser' );
-			if ( empty( $errors['email-infoUser'] ) && email_exists( $email ) ) {
-				$errors['email-infoUser'] = 'Cette adresse est déjà utilisée';
+		if ( '' !== $email && $user->user_email !== $email ) {
+			$formErrors = sably_valid_mail( $formErrors, $email, 'email-infoUser' );
+			if ( empty( $formErrors['email-infoUser'] ) && email_exists( $email ) ) {
+				$formErrors['email-infoUser'] = 'Cette adresse est déjà utilisée';
 			}
-			$newEmail = $email; // applied only once the new address is confirmed
+			$newEmail = $email; // Applied only once the new address is confirmed.
 		}
 
 		$meta = array();
 		$age  = sably_post( 'age-infoUser' );
-		if ( $age !== '' ) {
+		if ( '' !== $age ) {
 			if ( ! ctype_digit( $age ) || (int) $age < 14 || (int) $age > 99 ) {
-				$errors['age-infoUser'] = 'Veuillez saisir un âge entre 14 et 99';
+				$formErrors['age-infoUser'] = 'Veuillez saisir un âge entre 14 et 99';
 			}
 			$meta['age'] = (string) (int) $age;
 		}
 		$adresse = sably_post( 'adresse-infoUser' );
-		if ( $adresse !== '' ) {
-			$errors          = validText( $errors, $adresse, 'adresse-infoUser', 2, 100 );
+		if ( '' !== $adresse ) {
+			$formErrors      = sably_valid_text( $formErrors, $adresse, 'adresse-infoUser', 2, 100 );
 			$meta['adresse'] = $adresse;
 		}
 		$telephone = sably_post( 'telephone-infoUser' );
-		if ( $telephone !== '' ) {
+		if ( '' !== $telephone ) {
 			if ( ! preg_match( '/^\+?[0-9 .-]{6,20}$/', $telephone ) ) {
-				$errors['telephone-infoUser'] = 'Veuillez saisir un numéro de téléphone valide';
+				$formErrors['telephone-infoUser'] = 'Veuillez saisir un numéro de téléphone valide';
 			}
 			$meta['telephone'] = $telephone;
 		}
 
 		$newPassword = sably_post_raw( 'newPassword-infoUser' );
-		if ( $newPassword !== '' ) {
-			$errors              = validPass( $errors, $newPassword, 'newPassword-infoUser', sably_post_raw( 'newPasswordConfirm-infoUser' ), 8, 64 );
+		if ( '' !== $newPassword ) {
+			$formErrors          = sably_valid_pass( $formErrors, $newPassword, 'newPassword-infoUser', sably_post_raw( 'newPasswordConfirm-infoUser' ), 8, 64 );
 			$update['user_pass'] = $newPassword;
 		}
 
-		if ( empty( $errors ) ) {
+		if ( empty( $formErrors ) ) {
 			if ( count( $update ) > 1 ) {
-				wp_update_user( $update ); // keeps the current session when the password changes
+				wp_update_user( $update ); // Keeps the current session when the password changes.
 			}
 			foreach ( $meta as $key => $value ) {
 				update_user_meta( $userId, $key, $value );
 			}
 			$args = array( 'saved' => 1 );
-			if ( $newEmail !== '' ) {
+			if ( '' !== $newEmail ) {
 				sably_send_email_change_email( $user, $newEmail );
 				$args['email'] = 'pending';
 			}
@@ -176,15 +179,15 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
 			$format = array( '%d' );
 			foreach ( $sectionsConfig[ $section ][2] as $field => [$label, $required, $min, $max] ) {
 				$value = sably_post( $section . '-' . $field );
-				if ( $required || $value !== '' ) {
-					$errors = validText( $errors, $value, $section . '-' . $field, $min, $max );
+				if ( $required || '' !== $value ) {
+					$formErrors = sably_valid_text( $formErrors, $value, $section . '-' . $field, $min, $max );
 				}
-				if ( $value !== '' ) {
+				if ( '' !== $value ) {
 					$row[ $field ] = $value;
 					$format[]      = '%s';
 				}
 			}
-			if ( empty( $errors ) ) {
+			if ( empty( $formErrors ) ) {
 				$wpdb->insert( sably_table( $section ), $row, $format );
 				sably_redirect( 'profile' );
 			}
@@ -194,14 +197,14 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
 		// Delete an entry (soft delete), only in the user's own CV
 		// ---------------------------
 		if ( ! empty( $_POST['delete-data-cv'] ) ) {
-			$type = sably_post( 'delete-type' );
-			$id   = absint( sably_post( 'delete-id' ) );
-			if ( $id && in_array( $type, sably_cv_sections(), true ) ) {
+			$deleteType = sably_post( 'delete-type' );
+			$deleteId   = absint( sably_post( 'delete-id' ) );
+			if ( $deleteId && in_array( $deleteType, sably_cv_sections(), true ) ) {
 				$wpdb->update(
-					sably_table( $type ),
+					sably_table( $deleteType ),
 					array( 'status' => 0 ),
 					array(
-						'id'    => $id,
+						'id'    => $deleteId,
 						'id_cv' => (int) $userCV->id,
 					),
 					array( '%d' ),
@@ -215,17 +218,17 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
 		// PDF: download or preview
 		// ---------------------------
 		if ( ! empty( $_POST['download-cv'] ) || ! empty( $_POST['apercu-cv'] ) ) {
-			createCv( ! empty( $_POST['download-cv'] ) ? 'D' : 'I', $user, sably_get_cv_sections( (int) $userCV->id ) );
+			sably_create_cv( ! empty( $_POST['download-cv'] ) ? 'D' : 'I', $user, sably_get_cv_sections( (int) $userCV->id ) );
 		}
 	}
 }
 
 $cvData      = $userCV ? sably_get_cv_sections( (int) $userCV->id ) : array();
-$openSection = ! empty( $errors ) ? sably_post( 'cv-section' ) : '';
+$openSection = ! empty( $formErrors ) ? sably_post( 'cv-section' ) : '';
 
 /** Value of a profile field for an input (POSTed value after an error, else the stored one). */
 $fieldValue = function ( string $postKey, string $stored ): string {
-	return isset( $_POST[ $postKey ] ) ? sably_post( $postKey ) : $stored;
+	return isset( $_POST[ $postKey ] ) ? sably_post( $postKey ) : $stored; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- refills the form after a POST whose nonce was checked above.
 };
 
 get_header();
@@ -243,10 +246,10 @@ get_header();
 		<h2 class="titleSection">Mon profil</h2>
 		<h3 class="featuredInformation">Informations personnelles</h3>
 		<?php $pendingEmail = sably_pending_email( $userId ); ?>
-		<?php if ( $pendingEmail !== '' ) { ?>
+		<?php if ( '' !== $pendingEmail ) { ?>
 			<p class="form-message form-message--success">Un lien de confirmation a été envoyé à <strong><?php echo esc_html( $pendingEmail ); ?></strong> (valable 24 h). Votre adresse actuelle reste active jusqu'à la validation.</p>
 		<?php } ?>
-		<?php if ( ! empty( $_GET['email'] ) && $_GET['email'] === 'changed' ) { ?>
+		<?php if ( 'changed' === sably_get( 'email' ) ) { ?>
 			<p class="form-message form-message--success">Votre nouvelle adresse e-mail est confirmée.</p>
 		<?php } ?>
 		<?php if ( ! empty( $_GET['saved'] ) ) { ?>
@@ -273,19 +276,19 @@ get_header();
 				foreach ( $columns as $class => $inputs ) {
 					?>
 					<div class="<?php echo esc_attr( $class ); ?>">
-						<?php foreach ( $inputs as $key => [$label, $type, $stored, $placeholder, $autocomplete] ) { ?>
+						<?php foreach ( $inputs as $key => [$label, $inputType, $stored, $placeholder, $autocomplete] ) { ?>
 							<div class="input-area-infoUser">
 								<label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label>
 								<i class="fas fa-arrow-right"></i>
-								<input type="<?php echo esc_attr( $type ); ?>" name="<?php echo esc_attr( $key ); ?>" id="<?php echo esc_attr( $key ); ?>"
-									value="<?php echo $type === 'password' ? '' : esc_attr( $fieldValue( $key, (string) $stored ) ); ?>"
+								<input type="<?php echo esc_attr( $inputType ); ?>" name="<?php echo esc_attr( $key ); ?>" id="<?php echo esc_attr( $key ); ?>"
+									value="<?php echo 'password' === $inputType ? '' : esc_attr( $fieldValue( $key, (string) $stored ) ); ?>"
 									placeholder="<?php echo esc_attr( $placeholder ); ?>" autocomplete="<?php echo esc_attr( $autocomplete ); ?>">
 							</div>
-							<span class="error-infoUser"><?php echo esc_html( $errors[ $key ] ?? '' ); ?></span>
+							<span class="error-infoUser"><?php echo esc_html( $formErrors[ $key ] ?? '' ); ?></span>
 						<?php } ?>
 					</div>
 					<?php
-					if ( $class === 'leftColumnUser' ) {
+					if ( 'leftColumnUser' === $class ) {
 						?>
 						<div class="dividerUser"></div><?php } ?>
 				<?php } ?>
@@ -328,7 +331,7 @@ get_header();
 						'Téléphone' => sably_user_field( $user, 'telephone' ),
 					);
 					foreach ( $infos as $label => $value ) {
-						if ( $value === '' ) {
+						if ( '' === $value ) {
 							continue;
 						}
 						?>
@@ -380,8 +383,8 @@ get_header();
 								<input type="hidden" name="cv-section" value="<?php echo esc_attr( $section ); ?>">
 								<div class="row">
 									<?php
-									foreach ( $fields as $field => [$label, $required, $min, $max, $type] ) {
-										if ( $type === 'textarea' ) {
+									foreach ( $fields as $field => [$label, $required, $min, $max, $fieldType] ) {
+										if ( 'textarea' === $fieldType ) {
 											continue;
 										}
 										$key = $section . '-' . $field;
@@ -391,7 +394,7 @@ get_header();
 											<i class="fas fa-arrow-right"></i>
 											<input type="text" name="<?php echo esc_attr( $key ); ?>" id="<?php echo esc_attr( $key ); ?>" maxlength="<?php echo (int) $max; ?>"
 												value="<?php echo $openSection === $section ? esc_attr( sably_post( $key ) ) : ''; ?>">
-											<span class="error"><?php echo esc_html( $errors[ $key ] ?? '' ); ?></span>
+											<span class="error"><?php echo esc_html( $formErrors[ $key ] ?? '' ); ?></span>
 										</div>
 									<?php } ?>
 								</div>
@@ -403,7 +406,7 @@ get_header();
 										<label class="titleTextArea" for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $fields['description'][0] ); ?></label>
 										<div class="textContent">
 											<textarea name="<?php echo esc_attr( $key ); ?>" id="<?php echo esc_attr( $key ); ?>"><?php echo $openSection === $section ? esc_textarea( sably_post( $key ) ) : ''; ?></textarea>
-											<span class="error"><?php echo esc_html( $errors[ $key ] ?? '' ); ?></span>
+											<span class="error"><?php echo esc_html( $formErrors[ $key ] ?? '' ); ?></span>
 										</div>
 									</div>
 								<?php } ?>

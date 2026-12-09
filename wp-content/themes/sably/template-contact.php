@@ -1,10 +1,13 @@
 <?php
-/*
-Template Name: Contact
-*/
-$errors  = array();
-$success = false;
-$fields  = array(
+/**
+ * Template Name: Contact
+ *
+ * @package sably
+ */
+
+$formErrors = array();
+$success    = false;
+$fields     = array(
 	'lastname'  => '',
 	'firstname' => '',
 	'mail'      => '',
@@ -16,16 +19,16 @@ if ( ! empty( $_POST['submitted'] ) ) {
 	foreach ( $fields as $key => $unused ) {
 		$fields[ $key ] = sably_post( $key );
 	}
-	if ( ! wp_verify_nonce( $_POST['_sably_nonce'] ?? '', 'sably_contact' ) ) {
-		$errors['message'] = 'La page a expiré, veuillez réessayer.';
+	if ( ! sably_nonce_ok( 'sably_contact' ) ) {
+		$formErrors['message'] = 'La page a expiré, veuillez réessayer.';
 	}
-	$errors = validText( $errors, $fields['lastname'], 'lastname', 2, 50 );
-	$errors = validText( $errors, $fields['firstname'], 'firstname', 2, 50 );
-	$errors = validText( $errors, $fields['subject'], 'subject', 3, 100 );
-	$errors = validText( $errors, $fields['message'], 'message', 3, 2000 );
-	$errors = validMail( $errors, $fields['mail'], 'mail' );
+	$formErrors = sably_valid_text( $formErrors, $fields['lastname'], 'lastname', 2, 50 );
+	$formErrors = sably_valid_text( $formErrors, $fields['firstname'], 'firstname', 2, 50 );
+	$formErrors = sably_valid_text( $formErrors, $fields['subject'], 'subject', 3, 100 );
+	$formErrors = sably_valid_text( $formErrors, $fields['message'], 'message', 3, 2000 );
+	$formErrors = sably_valid_mail( $formErrors, $fields['mail'], 'mail' );
 
-	if ( empty( $errors ) ) {
+	if ( empty( $formErrors ) ) {
 		global $wpdb;
 		$wpdb->insert(
 			sably_table( 'contact' ),
@@ -71,13 +74,13 @@ get_header();
 								'firstname' => array( 'prénom', 'text' ),
 								'mail'      => array( 'e-mail', 'email' ),
 								'subject'   => array( 'objet', 'text' ),
-							) as $key => [$label, $type] ) {
+							) as $key => [$label, $inputType] ) {
 								?>
 								<div class="input-area input-area-contact">
 									<label for="contact-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label>
 									<i class="fas fa-arrow-right"></i>
-									<input class="input" type="<?php echo esc_attr( $type ); ?>" id="contact-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" placeholder="<?php echo esc_attr( ucfirst( $label ) ); ?>" value="<?php echo esc_attr( $fields[ $key ] ); ?>">
-									<span class="error"><?php echo esc_html( $errors[ $key ] ?? '' ); ?></span>
+									<input class="input" type="<?php echo esc_attr( $inputType ); ?>" id="contact-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" placeholder="<?php echo esc_attr( ucfirst( $label ) ); ?>" value="<?php echo esc_attr( $fields[ $key ] ); ?>">
+									<span class="error"><?php echo esc_html( $formErrors[ $key ] ?? '' ); ?></span>
 								</div>
 							<?php } ?>
 						</div>
@@ -85,7 +88,7 @@ get_header();
 							<div class="titleTextArea">Message</div>
 							<div class="textContent">
 								<textarea id="message" class="text" name="message"><?php echo esc_textarea( $fields['message'] ); ?></textarea>
-								<span class="error"><?php echo esc_html( $errors['message'] ?? '' ); ?></span>
+								<span class="error"><?php echo esc_html( $formErrors['message'] ?? '' ); ?></span>
 							</div>
 						</div>
 						<div class="submitButtonContact">

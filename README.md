@@ -52,7 +52,8 @@ wp-content/themes/sably/
   inc/setup.php               activation: roles, tables (dbDelta + migration), pages
   inc/auth.php                tokens, validation/reset e-mails, login check
   inc/func.php                validation helpers, CV queries, PDF export
-  inc/function_mail.php       sably_mail() (wp_mail, optional SMTP)
+  inc/class-sably-cv-pdf.php  CV PDF layout (FPDF subclass)
+  inc/function-mail.php       sably_mail() (wp_mail, optional SMTP)
   inc/main.php                theme setup, assets, admin "Contact" page, access helpers
   template-*.php              one template per page (home, login, signin, profile, recruiter, ...)
   assets/                     CSS (polish.css = 2026 clean-up), JS, images

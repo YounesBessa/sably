@@ -1,4 +1,10 @@
 <?php
+/**
+ * Site header: document head, logo and navigation (candidate or recruiter variant).
+ *
+ * @package sably
+ */
+
 $sablyUser      = wp_get_current_user();
 $sablyRoles     = (array) $sablyUser->roles;
 $sablyRecruiter = is_page_template( array( 'template-recruiter.php', 'template-recruitersingle.php' ) );

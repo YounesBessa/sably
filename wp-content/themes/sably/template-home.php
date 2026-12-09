@@ -1,7 +1,9 @@
 <?php
-/*
-Template Name: Home
-*/
+/**
+ * Template Name: Home
+ *
+ * @package sably
+ */
 
 get_header();
 ?>

@@ -1,7 +1,10 @@
 <?php
-/*
-Template Name: 403
-*/
+/**
+ * Template Name: 403
+ *
+ * @package sably
+ */
+
 status_header( 403 );
 get_header();
 ?>

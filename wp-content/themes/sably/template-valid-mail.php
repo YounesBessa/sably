@@ -1,14 +1,16 @@
 <?php
-/*
-Template Name: validmail
-*/
+/**
+ * Template Name: validmail
+ *
+ * @package sably
+ */
 
 // Account validation link: /validmail/?uid=<user id>&token=<64 hex chars>, single use, 24 h.
-$userId = isset( $_GET['uid'] ) ? absint( $_GET['uid'] ) : 0;
-$token  = isset( $_GET['token'] ) ? preg_replace( '/[^a-f0-9]/', '', (string) $_GET['token'] ) : '';
+$userId = absint( sably_get( 'uid' ) );
+$token  = preg_replace( '/[^a-f0-9]/', '', sably_get( 'token' ) );
 
 // E-mail change link: same parameters plus change=email.
-if ( ( $_GET['change'] ?? '' ) === 'email' ) {
+if ( 'email' === sably_get( 'change' ) ) {
 	if ( sably_confirm_email_change( $userId, $token ) ) {
 		if ( get_current_user_id() === $userId ) {
 			sably_redirect( 'profile', array( 'email' => 'changed' ) );
@@ -32,7 +34,7 @@ get_header();
 	<div id="sheet">
 		<h2 class="titleSection">Lien invalide ou expiré</h2>
 		<p class="empty-state">Ce lien de validation n'est plus valable : il a déjà été utilisé ou il a expiré (24 h).</p>
-		<?php if ( ( $_GET['change'] ?? '' ) === 'email' ) { ?>
+		<?php if ( 'email' === sably_get( 'change' ) ) { ?>
 			<p class="empty-state">Pour changer d'adresse, saisissez-la de nouveau depuis votre profil.</p>
 			<p class="empty-state"><a class="loginbutton" href="<?php echo esc_url( home_url( 'profile/' ) ); ?>">Mon profil</a></p>
 		<?php } else { ?>

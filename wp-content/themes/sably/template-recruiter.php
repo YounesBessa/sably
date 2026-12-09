@@ -1,7 +1,10 @@
 <?php
-/*
-Template Name: Home recruiter
-*/
+/**
+ * Template Name: Home recruiter
+ *
+ * @package sably
+ */
+
 $user = sably_require_role( 'recruiter' );
 $cvs  = sably_get_active_cvs();
 
@@ -20,7 +23,7 @@ get_header();
 	<div class="wrap-sheet">
 	<div id="sheet">
 		<h2 class="titleSection">Espace recruteur</h2>
-		<p class="cv-count"><?php echo esc_html( sprintf( _n( '%d CV disponible', '%d CV disponibles', count( $cvs ), 'sably' ), count( $cvs ) ) ); ?></p>
+		<p class="cv-count"><?php echo esc_html( sprintf( /* translators: %d: number of CVs. */ _n( '%d CV disponible', '%d CV disponibles', count( $cvs ), 'sably' ), count( $cvs ) ) ); ?></p>
 
 		<?php if ( empty( $cvs ) ) { ?>
 		<p class="empty-state">Aucun CV n'a encore été publié.</p>
@@ -39,8 +42,8 @@ get_header();
 				<?php foreach ( $cvs as $cv ) { ?>
 				<tr>
 					<td class="cellule cellule-name"><?php echo esc_html( sably_full_name( $cv->first_name, $cv->last_name, $cv->user_login ) ); ?></td>
-					<td class="cellule"><?php echo esc_html( $cv->headline ?: '—' ); ?></td>
-					<td class="cellule"><?php echo esc_html( date( 'd/m/Y', strtotime( $cv->created_at ) ) ); ?></td>
+					<td class="cellule"><?php echo esc_html( '' !== (string) $cv->headline ? $cv->headline : '—' ); ?></td>
+					<td class="cellule"><?php echo esc_html( gmdate( 'd/m/Y', strtotime( $cv->created_at ) ) ); ?></td>
 					<td class="cellule"><a class="table-link" href="<?php echo esc_url( add_query_arg( 'cvid', (int) $cv->id, home_url( 'recruitersingle/' ) ) ); ?>">Voir le CV <i class="fas fa-arrow-right"></i></a></td>
 				</tr>
 				<?php } ?>

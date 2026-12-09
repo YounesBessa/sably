@@ -1,23 +1,25 @@
 <?php
-/*
-Template Name: forgot
-*/
+/**
+ * Template Name: forgot
+ *
+ * @package sably
+ */
 
 if ( is_user_logged_in() ) {
 	sably_redirect( sably_user_home( wp_get_current_user() ) );
 }
 
-$errors  = array();
-$success = false;
+$formErrors = array();
+$success    = false;
 
 if ( ! empty( $_POST['submitted'] ) ) {
 	$useremail = sably_post( 'user-email' );
 
-	if ( ! wp_verify_nonce( $_POST['_sably_nonce'] ?? '', 'sably_forgot' ) ) {
-		$errors['user-email'] = 'La page a expiré, veuillez réessayer.';
+	if ( ! sably_nonce_ok( 'sably_forgot' ) ) {
+		$formErrors['user-email'] = 'La page a expiré, veuillez réessayer.';
 	}
-	$errors = validMail( $errors, $useremail, 'user-email' );
-	if ( empty( $errors ) ) {
+	$formErrors = sably_valid_mail( $formErrors, $useremail, 'user-email' );
+	if ( empty( $formErrors ) ) {
 		$user = get_user_by( 'email', $useremail );
 		if ( $user && ! sably_token_recently_issued( $user->ID, 'reset' ) ) {
 			sably_send_reset_email( $user );
@@ -50,7 +52,7 @@ get_header();
 					<i class="fas fa-arrow-right"></i>
 					<input type="email" name="user-email" id="user-email" autocomplete="email" value="<?php echo esc_attr( sably_post( 'user-email' ) ); ?>">
 				</div>
-				<span class="error-login error-username-login"><?php echo esc_html( $errors['user-email'] ?? '' ); ?></span>
+				<span class="error-login error-username-login"><?php echo esc_html( $formErrors['user-email'] ?? '' ); ?></span>
 
 				<div class="submitButtonlogin">
 					<input class="btn-submit-userInfo loginbutton" type="submit" name="submitted" value="Envoyer">

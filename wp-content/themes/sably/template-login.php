@@ -1,18 +1,20 @@
 <?php
-/*
-Template Name: login
-*/
+/**
+ * Template Name: login
+ *
+ * @package sably
+ */
 
 if ( is_user_logged_in() ) {
 	sably_redirect( sably_user_home( wp_get_current_user() ) );
 }
 
-$errors      = array();
+$formErrors  = array();
 $notice      = '';
-$showResend  = ! empty( $_GET['resend'] );
+$showResend  = ! empty( sably_get( 'resend' ) );
 $resendEmail = '';
 
-// LOGIN
+// Login.
 if ( ! empty( $_POST['submittedlogin'] ) ) {
 	$verify_user = wp_signon(
 		array(
@@ -26,21 +28,21 @@ if ( ! empty( $_POST['submittedlogin'] ) ) {
 	if ( ! is_wp_error( $verify_user ) ) {
 		sably_redirect( sably_user_home( $verify_user ) );
 	} elseif ( $verify_user->get_error_code() === 'sably_email_not_validated' ) {
-		$errors['error-login'] = 'Votre adresse e-mail n\'est pas encore validée. Cliquez sur le lien reçu par e-mail ou demandez-en un nouveau ci-dessous.';
-		$showResend            = true;
-		$login                 = sably_post( 'username-login' );
-		$user                  = is_email( $login ) ? get_user_by( 'email', $login ) : get_user_by( 'login', $login );
-		$resendEmail           = $user ? $user->user_email : '';
+		$formErrors['error-login'] = 'Votre adresse e-mail n\'est pas encore validée. Cliquez sur le lien reçu par e-mail ou demandez-en un nouveau ci-dessous.';
+		$showResend                = true;
+		$login                     = sably_post( 'username-login' );
+		$user                      = is_email( $login ) ? get_user_by( 'email', $login ) : get_user_by( 'login', $login );
+		$resendEmail               = $user ? $user->user_email : '';
 	} else {
-		$errors['error-login'] = 'Identifiant ou mot de passe invalide';
+		$formErrors['error-login'] = 'Identifiant ou mot de passe invalide';
 	}
 }
 
-// RESEND THE VALIDATION E-MAIL
+// Resend the validation e-mail.
 if ( ! empty( $_POST['resend-validation'] ) ) {
 	$showResend = true;
-	if ( ! wp_verify_nonce( $_POST['_sably_nonce'] ?? '', 'sably_resend' ) ) {
-		$errors['resend'] = 'La page a expiré, veuillez réessayer.';
+	if ( ! sably_nonce_ok( 'sably_resend' ) ) {
+		$formErrors['resend'] = 'La page a expiré, veuillez réessayer.';
 	} else {
 		$email = sably_post( 'resend-email' );
 		$user  = is_email( $email ) ? get_user_by( 'email', $email ) : false;
@@ -60,12 +62,12 @@ get_header();
 		<h1 class="titleWebSite"><span class="txt-type" data-wait="3000" data-words="<?php echo sably_typewriter_words( array( 'Connectez-vous dès maintenant !', 'SABLY, la CVthèque numéro un !', 'Simple et rapide !' ) ); ?>"></span>|</h1>
 	</div>
 
-	<?php $status = $_GET['id'] ?? ''; ?>
-	<?php if ( $status === 'new' ) { ?>
+	<?php $loginStatus = sably_get( 'id' ); ?>
+	<?php if ( 'new' === $loginStatus ) { ?>
 		<p class="welcome">Votre adresse e-mail est validée, vous pouvez vous connecter.</p>
-	<?php } elseif ( $status === 'email' ) { ?>
+	<?php } elseif ( 'email' === $loginStatus ) { ?>
 		<p class="welcome">Votre nouvelle adresse e-mail est confirmée.</p>
-	<?php } elseif ( $status === 'reset' ) { ?>
+	<?php } elseif ( 'reset' === $loginStatus ) { ?>
 		<p class="welcome">Mot de passe modifié avec succès.</p>
 	<?php } ?>
 </section>
@@ -88,8 +90,8 @@ get_header();
 					<input type="password" name="password-login" id="password-login" autocomplete="current-password">
 				</div>
 
-				<?php if ( ! empty( $errors['error-login'] ) ) { ?>
-					<p class="form-message form-message--error"><?php echo esc_html( $errors['error-login'] ); ?></p>
+				<?php if ( ! empty( $formErrors['error-login'] ) ) { ?>
+					<p class="form-message form-message--error"><?php echo esc_html( $formErrors['error-login'] ); ?></p>
 				<?php } ?>
 
 				<div class="submitButtonlogin">
@@ -111,12 +113,12 @@ get_header();
 					<div class="input-area-login">
 						<label for="resend-email">E-mail</label>
 						<i class="fas fa-arrow-right"></i>
-						<input type="email" name="resend-email" id="resend-email" value="<?php echo esc_attr( $resendEmail ?: sably_post( 'resend-email' ) ); ?>">
+						<input type="email" name="resend-email" id="resend-email" value="<?php echo esc_attr( '' !== $resendEmail ? $resendEmail : sably_post( 'resend-email' ) ); ?>">
 					</div>
 					<?php if ( $notice ) { ?>
 						<p class="form-message form-message--success"><?php echo esc_html( $notice ); ?></p>
-					<?php } elseif ( ! empty( $errors['resend'] ) ) { ?>
-						<p class="form-message form-message--error"><?php echo esc_html( $errors['resend'] ); ?></p>
+					<?php } elseif ( ! empty( $formErrors['resend'] ) ) { ?>
+						<p class="form-message form-message--error"><?php echo esc_html( $formErrors['resend'] ); ?></p>
 					<?php } ?>
 					<div class="submitButtonlogin">
 						<input class="loginbutton" type="submit" name="resend-validation" value="Renvoyer le lien">

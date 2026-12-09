@@ -1,38 +1,41 @@
 <?php
-/*
-Template Name: signin
-*/
+/**
+ * Template Name: signin
+ *
+ * @package sably
+ */
+
 if ( is_user_logged_in() ) {
 	sably_redirect( sably_user_home( wp_get_current_user() ) );
 }
 
-$errors  = array();
-$success = false;
+$formErrors = array();
+$success    = false;
 
-// REGISTER PROCESS
+// Sign-up.
 if ( ! empty( $_POST['submitted-reg'] ) ) {
 	$username  = sably_post( 'username-signin' );
 	$email     = sably_post( 'email-signin' );
 	$password  = sably_post_raw( 'password-signin' );
 	$password2 = sably_post_raw( 'password2-signin' );
 
-	if ( ! wp_verify_nonce( $_POST['_sably_nonce'] ?? '', 'sably_signin' ) ) {
-		$errors['username-signin'] = 'La page a expiré, veuillez réessayer.';
+	if ( ! sably_nonce_ok( 'sably_signin' ) ) {
+		$formErrors['username-signin'] = 'La page a expiré, veuillez réessayer.';
 	}
-	$errors = validText( $errors, $username, 'username-signin', 2, 30 );
-	if ( empty( $errors['username-signin'] ) && sanitize_user( $username, true ) !== $username ) {
-		$errors['username-signin'] = 'Utilisez uniquement des lettres, chiffres, espaces et les caractères . - _ @';
-	} elseif ( empty( $errors['username-signin'] ) && username_exists( $username ) ) {
-		$errors['username-signin'] = 'Ce nom d\'utilisateur est déjà pris';
+	$formErrors = sably_valid_text( $formErrors, $username, 'username-signin', 2, 30 );
+	if ( empty( $formErrors['username-signin'] ) && sanitize_user( $username, true ) !== $username ) {
+		$formErrors['username-signin'] = 'Utilisez uniquement des lettres, chiffres, espaces et les caractères . - _ @';
+	} elseif ( empty( $formErrors['username-signin'] ) && username_exists( $username ) ) {
+		$formErrors['username-signin'] = 'Ce nom d\'utilisateur est déjà pris';
 	}
-	$errors = validMail( $errors, $email, 'email-signin' );
-	if ( empty( $errors['email-signin'] ) && email_exists( $email ) ) {
-		$errors['email-signin'] = 'Un compte attaché à cette adresse existe déjà';
+	$formErrors = sably_valid_mail( $formErrors, $email, 'email-signin' );
+	if ( empty( $formErrors['email-signin'] ) && email_exists( $email ) ) {
+		$formErrors['email-signin'] = 'Un compte attaché à cette adresse existe déjà';
 	}
-	$errors = validPass( $errors, $password, 'password-signin', $password2, 8, 64 );
+	$formErrors = sably_valid_pass( $formErrors, $password, 'password-signin', $password2, 8, 64 );
 
-	if ( empty( $errors ) ) {
-		$id = wp_insert_user(
+	if ( empty( $formErrors ) ) {
+		$newUserId = wp_insert_user(
 			array(
 				'user_login' => $username,
 				'user_email' => $email,
@@ -41,11 +44,11 @@ if ( ! empty( $_POST['submitted-reg'] ) ) {
 			)
 		);
 
-		if ( is_wp_error( $id ) ) {
-			$errors['username-signin'] = $id->get_error_message();
+		if ( is_wp_error( $newUserId ) ) {
+			$formErrors['username-signin'] = $newUserId->get_error_message();
 		} else {
-			update_user_meta( $id, 'valid_mail', 'no_valid' );
-			sably_send_validation_email( get_userdata( $id ) );
+			update_user_meta( $newUserId, 'valid_mail', 'no_valid' );
+			sably_send_validation_email( get_userdata( $newUserId ) );
 			$success = true;
 		}
 	}
@@ -77,21 +80,21 @@ get_header();
 						<i class="fas fa-arrow-right"></i>
 						<input type="text" name="username-signin" id="username-signin" autocomplete="username" value="<?php echo esc_attr( sably_post( 'username-signin' ) ); ?>">
 					</div>
-					<span class="error error-username-signin"><?php echo esc_html( $errors['username-signin'] ?? '' ); ?></span>
+					<span class="error error-username-signin"><?php echo esc_html( $formErrors['username-signin'] ?? '' ); ?></span>
 
 					<div class="input-area-signin">
 						<label for="email-signin">E-mail</label>
 						<i class="fas fa-arrow-right"></i>
 						<input type="email" name="email-signin" id="email-signin" autocomplete="email" value="<?php echo esc_attr( sably_post( 'email-signin' ) ); ?>">
 					</div>
-					<span class="error error-email-signin"><?php echo esc_html( $errors['email-signin'] ?? '' ); ?></span>
+					<span class="error error-email-signin"><?php echo esc_html( $formErrors['email-signin'] ?? '' ); ?></span>
 
 					<div class="input-area-signin">
 						<label for="password-signin">Mot de passe</label>
 						<i class="fas fa-arrow-right"></i>
 						<input type="password" name="password-signin" id="password-signin" autocomplete="new-password" placeholder="8 caractères minimum">
 					</div>
-					<span class="error error-password-signin"><?php echo esc_html( $errors['password-signin'] ?? '' ); ?></span>
+					<span class="error error-password-signin"><?php echo esc_html( $formErrors['password-signin'] ?? '' ); ?></span>
 
 					<div class="input-area-signin">
 						<label for="password2-signin">Confirmer le mot de passe</label>

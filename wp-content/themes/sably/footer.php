@@ -1,3 +1,11 @@
+<?php
+/**
+ * Site footer.
+ *
+ * @package sably
+ */
+
+?>
 <footer id="colophon" class="site-footer">
 	<div class="footerwrap"></div>
 	<div class="contentfooter">

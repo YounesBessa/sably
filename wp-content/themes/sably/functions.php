@@ -1,10 +1,19 @@
 <?php
-require get_template_directory() . '/inc/setup.php';
-require get_template_directory() . '/inc/main.php';
-require get_template_directory() . '/inc/fpdf.php';
-require get_template_directory() . '/inc/func.php';
-require get_template_directory() . '/inc/function_mail.php';
-require get_template_directory() . '/inc/auth.php';
+/**
+ * Sably theme bootstrap: loads the theme code from inc/.
+ *
+ * @package sably
+ */
 
-require get_template_directory() . '/inc/extra/template-tags.php';
-require get_template_directory() . '/inc/extra/template-functions.php';
+$sably_inc = get_template_directory() . '/inc/';
+
+require $sably_inc . 'setup.php';
+require $sably_inc . 'main.php';
+require $sably_inc . 'fpdf.php';
+require $sably_inc . 'class-sably-cv-pdf.php';
+require $sably_inc . 'func.php';
+require $sably_inc . 'function-mail.php';
+require $sably_inc . 'auth.php';
+
+require $sably_inc . 'extra/template-tags.php';
+require $sably_inc . 'extra/template-functions.php';

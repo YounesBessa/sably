@@ -1,24 +1,27 @@
 <?php
-/*
-Template Name: newpass
-*/
+/**
+ * Template Name: newpass
+ *
+ * @package sably
+ */
 
 if ( is_user_logged_in() ) {
 	sably_redirect( sably_user_home( wp_get_current_user() ) );
 }
 
 // Password reset link: /newpass/?uid=<user id>&token=<64 hex chars>, single use, 30 minutes.
-$userId = isset( $_GET['uid'] ) ? absint( $_GET['uid'] ) : 0;
-$token  = isset( $_GET['token'] ) ? preg_replace( '/[^a-f0-9]/', '', (string) $_GET['token'] ) : '';
-$valid  = sably_check_token( $userId, 'reset', $token );
-$errors = array();
+$userId     = absint( sably_get( 'uid' ) );
+$token      = preg_replace( '/[^a-f0-9]/', '', sably_get( 'token' ) );
+$valid      = sably_check_token( $userId, 'reset', $token );
+$formErrors = array();
 
-if ( $valid && ! empty( $_POST['submitted'] ) ) {
+// The secret single-use token of the link protects this form, like a nonce.
+if ( $valid && ! empty( $_POST['submitted'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	$password  = sably_post_raw( 'password' );
 	$password1 = sably_post_raw( 'password1' );
 
-	$errors = validPass( $errors, $password, 'password', $password1, 8, 64 );
-	if ( empty( $errors ) ) {
+	$formErrors = sably_valid_pass( $formErrors, $password, 'password', $password1, 8, 64 );
+	if ( empty( $formErrors ) ) {
 		sably_consume_token( $userId, 'reset' );
 		wp_set_password( $password, $userId ); // also logs out every session of this user
 		// Receiving the link proves the address, so an unvalidated account becomes valid.
@@ -57,7 +60,7 @@ get_header();
 						<i class="fas fa-arrow-right"></i>
 						<input type="password" name="password1" id="user-password1" autocomplete="new-password">
 					</div>
-					<span class="error-login error-username-login"><?php echo esc_html( $errors['password'] ?? '' ); ?></span>
+					<span class="error-login error-username-login"><?php echo esc_html( $formErrors['password'] ?? '' ); ?></span>
 
 					<div class="submitButtonlogin">
 						<input class="btn-submit-userInfo loginbutton" type="submit" name="submitted" value="Envoyer">

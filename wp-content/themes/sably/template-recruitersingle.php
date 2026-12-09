@@ -1,11 +1,14 @@
 <?php
-/*
-Template Name: recruitersingle
-*/
+/**
+ * Template Name: recruitersingle
+ *
+ * @package sably
+ */
+
 sably_require_role( 'recruiter' );
 
 // The CV id is the only parameter; its owner is read from the database.
-$cv     = sably_get_cv( isset( $_GET['cvid'] ) ? absint( $_GET['cvid'] ) : 0 );
+$cv     = sably_get_cv( absint( sably_get( 'cvid' ) ) );
 $cvUser = $cv ? get_userdata( (int) $cv->id_user ) : false;
 
 if ( ! $cv || ! $cvUser ) {
@@ -27,9 +30,12 @@ if ( ! $cv || ! $cvUser ) {
 
 $sections = sably_get_cv_sections( (int) $cv->id );
 
+// PDF download or preview: read-only, so no nonce (the page is already restricted to recruiters).
+// phpcs:disable WordPress.Security.NonceVerification.Missing
 if ( ! empty( $_POST['download-cv-recruiter'] ) || ! empty( $_POST['apercu-cv-recruiter'] ) ) {
-	createCv( ! empty( $_POST['download-cv-recruiter'] ) ? 'D' : 'I', $cvUser, $sections );
+	sably_create_cv( ! empty( $_POST['download-cv-recruiter'] ) ? 'D' : 'I', $cvUser, $sections );
 }
+// phpcs:enable
 
 $name    = sably_full_name( $cvUser->first_name, $cvUser->last_name, $cvUser->user_login );
 $titles  = array(
@@ -88,21 +94,17 @@ get_header();
 
 		<div class="detail">
 		<?php
-		foreach ( $titles as $key => $title ) {
+		foreach ( $titles as $key => $sectionTitle ) {
 			if ( empty( $sections[ $key ] ) ) {
 				continue;
 			}
 			?>
 			<section class="cv-section cv-section--<?php echo esc_attr( $key ); ?>">
-			<h3 class="titleCvSection"><?php echo esc_html( $title ); ?></h3>
-			<?php if ( $key === 'skill' || $key === 'loisir' ) { ?>
+			<h3 class="titleCvSection"><?php echo esc_html( $sectionTitle ); ?></h3>
+			<?php if ( 'skill' === $key || 'loisir' === $key ) { ?>
 				<ul class="cv-tags">
 				<?php foreach ( $sections[ $key ] as $row ) { ?>
-					<li><?php echo esc_html( $row->title ); ?>
-					<?php
-					if ( ! empty( $row->subtitle ) ) {
-						?>
-						<span><?php echo esc_html( $row->subtitle ); ?></span><?php } ?></li>
+					<li><?php echo esc_html( $row->title ) . ( ! empty( $row->subtitle ) ? ' <span>' . esc_html( $row->subtitle ) . '</span>' : '' ); ?></li>
 				<?php } ?>
 				</ul>
 			<?php } else { ?>

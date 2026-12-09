@@ -14,10 +14,13 @@ define( 'SABLY_DB_VERSION', '2' );
 /**
  * Name of a Sably custom table, with the WordPress table prefix.
  * CV tables: {prefix}sbl_cv, {prefix}sbl_experience, ...; contact form: {prefix}contact.
+ *
+ * @param string $name Table name without prefix.
+ * @return string
  */
 function sably_table( string $name ): string {
 	global $wpdb;
-	return $name === 'contact' ? $wpdb->prefix . 'contact' : $wpdb->prefix . 'sbl_' . $name;
+	return 'contact' === $name ? $wpdb->prefix . 'contact' : $wpdb->prefix . 'sbl_' . $name;
 }
 
 /** CV section tables a candidate can add entries to. */
@@ -25,6 +28,9 @@ function sably_cv_sections(): array {
 	return array( 'experience', 'formation', 'skill', 'loisir', 'reward' );
 }
 
+/**
+ * Creates or upgrades the roles, tables and pages.
+ */
 function sably_install(): void {
 	sably_install_roles();
 	sably_install_tables();
@@ -33,13 +39,19 @@ function sably_install(): void {
 }
 add_action( 'after_switch_theme', 'sably_install' );
 
+/**
+ * Runs sably_install() once after a theme update that changes SABLY_DB_VERSION.
+ */
 function sably_maybe_upgrade(): void {
-	if ( get_option( 'sably_db_version' ) !== SABLY_DB_VERSION ) {
+	if ( SABLY_DB_VERSION !== get_option( 'sably_db_version' ) ) {
 		sably_install();
 	}
 }
 add_action( 'admin_init', 'sably_maybe_upgrade' );
 
+/**
+ * Adds the recruiter and candidate (client) roles.
+ */
 function sably_install_roles(): void {
 	$caps = array( 'read' => true );
 	if ( ! get_role( 'recruiter' ) ) {
@@ -50,6 +62,9 @@ function sably_install_roles(): void {
 	}
 }
 
+/**
+ * Creates or updates the custom tables (dbDelta).
+ */
 function sably_install_tables(): void {
 	global $wpdb;
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -65,7 +80,7 @@ function sably_install_tables(): void {
 		$oldExists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $old ) ) === $old;
 		$newExists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $new ) ) === $new;
 		if ( $oldExists && ! $newExists ) {
-			$wpdb->query( "RENAME TABLE `$old` TO `$new`" ); // names are internal constants
+			$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $old, $new ) );
 		}
 	}
 
@@ -164,11 +179,14 @@ function sably_pages(): array {
 	);
 }
 
+/**
+ * Creates the theme pages, each with its page template.
+ */
 function sably_install_pages(): void {
 	foreach ( sably_pages() as $slug => [$title, $template] ) {
 		$page = get_page_by_path( $slug, OBJECT, 'page' );
 		if ( $page ) {
-			if ( $page->post_status !== 'publish' ) {
+			if ( 'publish' !== $page->post_status ) {
 				wp_update_post(
 					array(
 						'ID'          => $page->ID,
